@@ -1,0 +1,34 @@
+{
+  "name": "shopflow-fe",
+  "version": "0.0.1",
+  "private": true,
+  "scripts": {
+    "ng": "ng",
+    "start": "ng serve",
+    "build": "ng build",
+    "watch": "ng build --watch --configuration development"
+  },
+  "dependencies": {
+    "@angular/animations": "^19.2.0",
+    "@angular/common": "^19.2.0",
+    "@angular/compiler": "^19.2.0",
+    "@angular/core": "^19.2.0",
+    "@angular/forms": "^19.2.0",
+    "@angular/platform-browser": "^19.2.0",
+    "@angular/router": "^19.2.0",
+    "ng-zorro-antd": "^19.3.1",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0",
+    "zone.js": "0.15.1",
+    "@platform/shared": "../../Code/mfe-platform-libs-no-keycloak/dist/platform/shared",
+    "@platform/ui-kit": "../../Code/mfe-platform-libs-no-keycloak/dist/platform/ui-kit",
+    "@ant-design/icons-angular": "^19.0.0"
+  },
+  "devDependencies": {
+    "@angular-devkit/build-angular": "^19.2.27",
+    "@angular/cli": "^19.2.27",
+    "@angular/compiler-cli": "^19.2.0",
+    "prettier": "^3.8.1",
+    "typescript": "~5.7.2"
+  }
+}

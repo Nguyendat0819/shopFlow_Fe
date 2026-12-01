@@ -1,0 +1,15 @@
+<div class="header-content">
+  <ss-button
+    class="menu-toggle"
+    variant="text"
+    shape="circle"
+    icon="menu"
+    [iconOnly]="true"
+    ariaLabel="Thu gọn hoặc mở rộng menu"
+    tooltip="Mở menu"
+    (onClick)="menuToggle.emit()"
+  ></ss-button>
+
+  <a class="brand" routerLink="/">ShopFlow</a>
+  <span class="header-caption">Khung ứng dụng</span>
+</div>

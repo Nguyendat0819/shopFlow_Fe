@@ -1,0 +1,36 @@
+.workspace-card {
+  max-width: 720px;
+  margin: 48px auto;
+  padding: 40px;
+  border: 1px solid var(--app-border);
+  border-radius: 16px;
+  background: var(--app-surface);
+  box-shadow: 0 12px 32px rgb(23 50 77 / 6%);
+}
+
+.eyebrow {
+  margin: 0 0 12px;
+  color: var(--app-brand-accent);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+h1 {
+  margin: 0;
+  color: var(--app-brand);
+  font-size: clamp(24px, 4vw, 34px);
+}
+
+p:last-child {
+  margin: 12px 0 0;
+  color: var(--app-text-muted);
+  line-height: 1.6;
+}
+
+@media (max-width: 600px) {
+  .workspace-card {
+    margin: 16px auto;
+    padding: 24px;
+  }
+}

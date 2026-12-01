@@ -1,0 +1,30 @@
+<nz-layout class="app-frame" [class.mobile-open]="mobileOpen">
+  <nz-sider
+    class="app-sider"
+    nzTheme="light"
+    [nzWidth]="240"
+    [nzCollapsedWidth]="72"
+    [nzCollapsed]="isMobile ? false : sidebarCollapsed"
+    [nzTrigger]="null"
+  >
+    <app-sidebar [collapsed]="isMobile ? false : sidebarCollapsed"></app-sidebar>
+  </nz-sider>
+
+  <button
+    *ngIf="mobileOpen"
+    class="app-backdrop"
+    type="button"
+    aria-label="Đóng menu điều hướng"
+    (click)="closeMobileSidebar()"
+  ></button>
+
+  <nz-layout class="app-main">
+    <nz-header class="app-header">
+      <app-header (menuToggle)="toggleSidebar()"></app-header>
+    </nz-header>
+
+    <nz-content class="app-content">
+      <router-outlet></router-outlet>
+    </nz-content>
+  </nz-layout>
+</nz-layout>

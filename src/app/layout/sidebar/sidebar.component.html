@@ -1,0 +1,15 @@
+<div class="sidebar-content" [class.is-collapsed]="collapsed">
+  <div class="sidebar-heading">Điều hướng</div>
+  <nav aria-label="Điều hướng chính">
+    <a
+      class="nav-link"
+      routerLink="/"
+      routerLinkActive="active"
+      [routerLinkActiveOptions]="{ exact: true }"
+      title="Tổng quan"
+    >
+      <span class="nav-marker" aria-hidden="true">•</span>
+      <span class="nav-label">Tổng quan</span>
+    </a>
+  </nav>
+</div>
