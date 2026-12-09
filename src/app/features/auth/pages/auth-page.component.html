@@ -1,0 +1,206 @@
+<main class="register-page">
+  <section class="register-intro" aria-label="Giới thiệu ShopFlow">
+    <a class="brand" routerLink="/user-access" aria-label="ShopFlow">
+      <span class="brand-mark" aria-hidden="true">S</span>
+      <span>ShopFlow</span>
+    </a>
+
+    <div class="intro-copy">
+      <p class="eyebrow">Mua sắm thuận tiện mỗi ngày</p>
+      <h1>Mọi lựa chọn<br />bắt đầu từ đây.</h1>
+      <p class="intro-description">
+        Đăng nhập hoặc tạo tài khoản ShopFlow để theo dõi đơn hàng và khám phá trải nghiệm mua sắm.
+      </p>
+    </div>
+
+    <p class="intro-caption">Một tài khoản cho hành trình mua sắm của bạn.</p>
+  </section>
+
+  <section class="register-panel" aria-labelledby="auth-title">
+    <div class="register-card">
+      <a class="mobile-brand" routerLink="/user-access" aria-label="ShopFlow">
+        <span class="brand-mark" aria-hidden="true">S</span>
+        <span>ShopFlow</span>
+      </a>
+
+      <div class="auth-tabs" role="tablist" aria-label="Chọn đăng nhập hoặc đăng ký">
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="activeMode === 'login'"
+          [class.is-active]="activeMode === 'login'"
+          (click)="switchMode('login')"
+        >
+          Đăng nhập
+        </button>
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="activeMode === 'register'"
+          [class.is-active]="activeMode === 'register'"
+          (click)="switchMode('register')"
+        >
+          Đăng ký
+        </button>
+      </div>
+
+      <ng-container *ngIf="activeMode === 'login'; else registerFlow">
+        <ng-container *ngIf="loginSuccessName; else loginFormTemplate">
+          <div class="success-icon" aria-hidden="true">✓</div>
+          <p class="eyebrow">Đăng nhập thành công</p>
+          <h2 id="auth-title">Chào mừng trở lại</h2>
+          <p class="register-description">
+            Xin chào <strong>{{ loginSuccessName }}</strong>. Tài khoản của bạn đã được xác thực.
+          </p>
+        </ng-container>
+
+        <ng-template #loginFormTemplate>
+          <p class="eyebrow">Chào mừng trở lại</p>
+          <h2 id="auth-title">Đăng nhập ShopFlow</h2>
+          <p class="register-description">Nhập thông tin tài khoản để tiếp tục.</p>
+
+          <form [formGroup]="loginForm" (ngSubmit)="submitLogin()" autocomplete="off" novalidate>
+            <ss-input
+              id="login-username"
+              name="username"
+              label="Tên đăng nhập"
+              placeholder="Nhập tên đăng nhập"
+              formControlName="username"
+              [required]="true"
+              [maxlength]="100"
+              [trim]="true"
+            ></ss-input>
+
+            <ss-input
+              id="login-password"
+              name="current-password"
+              type="password"
+              label="Mật khẩu"
+              placeholder="Nhập mật khẩu"
+              formControlName="password"
+              [required]="true"
+            ></ss-input>
+
+            <ss-button
+              class="submit-button"
+              type="primary"
+              htmlType="submit"
+              [block]="true"
+              [loading]="submitting"
+              [disabled]="submitting"
+              [loadingText]="'Đang đăng nhập...'"
+            >
+              Đăng nhập
+            </ss-button>
+          </form>
+          <p class="auth-hint">
+            Chưa có tài khoản?
+            <button type="button" class="inline-switch" (click)="switchMode('register')">
+              Đăng ký ngay
+            </button>
+          </p>
+        </ng-template>
+      </ng-container>
+
+      <ng-template #registerFlow>
+        <ng-container *ngIf="registrationResult as result; else registrationForm">
+          <div class="success-icon" aria-hidden="true">✓</div>
+          <p class="eyebrow">Hoàn tất đăng ký</p>
+          <h2 id="auth-title">Tài khoản đã được tạo</h2>
+          <p class="register-description">
+            Thông tin đăng ký cho <strong>{{ result.email }}</strong> đã được tiếp nhận.
+          </p>
+
+          <p class="account-code" *ngIf="result.code">
+            Mã tài khoản <strong>{{ result.code }}</strong>
+          </p>
+
+          <button type="button" class="secondary-action" (click)="switchMode('login')">
+            Đăng nhập ngay
+          </button>
+          <button type="button" class="secondary-action" (click)="registerAnotherAccount()">
+            Đăng ký tài khoản khác
+          </button>
+        </ng-container>
+
+        <ng-template #registrationForm>
+          <p class="eyebrow">Tạo tài khoản mới</p>
+          <h2 id="auth-title">Đăng ký ShopFlow</h2>
+          <p class="register-description">Điền thông tin bên dưới để bắt đầu mua sắm.</p>
+
+          <form [formGroup]="registerForm" (ngSubmit)="submitRegistration()" autocomplete="off" novalidate>
+            <ss-input
+              id="register-username"
+              name="username"
+              label="Tên đăng nhập"
+              placeholder="Nhập tên đăng nhập"
+              formControlName="username"
+              [required]="true"
+              [minlength]="3"
+              [maxlength]="100"
+              [trim]="true"
+              [noWhitespace]="true"
+              hint="Từ 3 đến 100 ký tự, không chứa khoảng trắng."
+            ></ss-input>
+
+            <ss-input
+              id="register-email"
+              name="email"
+              type="email"
+              label="Email"
+              placeholder="you@example.com"
+              formControlName="email"
+              [required]="true"
+              [maxlength]="254"
+              [trim]="true"
+              hint="Email dùng để liên hệ và nhận thông tin tài khoản."
+            ></ss-input>
+
+            <ss-input
+              id="register-password"
+              name="new-password"
+              type="password"
+              label="Mật khẩu"
+              placeholder="Tạo mật khẩu"
+              formControlName="password"
+              [required]="true"
+              [minlength]="8"
+              hint="Mật khẩu cần có ít nhất 8 ký tự."
+            ></ss-input>
+
+            <ss-input
+              id="register-confirm-password"
+              name="confirm-password"
+              type="password"
+              label="Xác nhận mật khẩu"
+              placeholder="Nhập lại mật khẩu"
+              formControlName="confirmPassword"
+              [required]="true"
+              [errorMessages]="confirmPasswordErrors"
+            ></ss-input>
+
+            <ss-button
+              class="submit-button"
+              type="primary"
+              htmlType="submit"
+              [block]="true"
+              [loading]="submitting"
+              [disabled]="submitting"
+              [loadingText]="'Đang tạo tài khoản...'"
+            >
+              Tạo tài khoản
+            </ss-button>
+          </form>
+
+          <p class="legal-note">Bằng việc đăng ký, bạn xác nhận thông tin cung cấp là chính xác.</p>
+          <p class="auth-hint">
+            Đã có tài khoản?
+            <button type="button" class="inline-switch" (click)="switchMode('login')">
+              Đăng nhập
+            </button>
+          </p>
+        </ng-template>
+      </ng-template>
+    </div>
+  </section>
+</main>

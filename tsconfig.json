@@ -10,6 +10,7 @@
     "noFallthroughCasesInSwitch": true,
     "skipLibCheck": true,
     "isolatedModules": true,
+    "esModuleInterop": true,
     "experimentalDecorators": true,
     "importHelpers": true,
     "target": "ES2022",
@@ -38,10 +39,10 @@
         "src/app/shared/index.ts"
       ],
       "@platform/shared": [
-        "../../Code/mfe-platform-libs-no-keycloak/projects/platform/shared/src/public-api.ts"
+        "../../Code/mfe-platform-libs-no-keycloak/dist/platform/shared/index.d.ts"
       ],
       "@platform/ui-kit": [
-        "../../Code/mfe-platform-libs-no-keycloak/projects/platform/ui-kit/src/public-api.ts"
+        "../../Code/mfe-platform-libs-no-keycloak/dist/platform/ui-kit/index.d.ts"
       ]
     }
   },

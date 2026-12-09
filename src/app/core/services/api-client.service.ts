@@ -8,7 +8,7 @@ import { environment } from '@env/environment';
 })
 export class ApiClientService {
   private readonly http = inject(HttpClient);
-  private readonly baseUrl = environment.apiBaseUrl.replace(/\/+$/, '');
+  private readonly baseUrl = environment.apiUrl.replace(/\/+$/, '');
 
   get<T>(path: string, params?: HttpParams): Observable<T> {
     return this.http.get<T>(this.buildUrl(path), { params });
