@@ -1,6 +1,6 @@
 # ShopFlow features
 
-Mỗi thư mục bên dưới là một vùng nghiệp vụ của giao diện ShopFlow. Đây mới là khung thư mục; chưa có màn hình, route hay xử lý nghiệp vụ được triển khai.
+Mỗi thư mục bên dưới là một vùng nghiệp vụ của giao diện ShopFlow. Feature `storefront` hiện có trang Home và route gốc; các feature còn lại vẫn là khung chờ triển khai.
 
 ## Quy ước bên trong feature
 

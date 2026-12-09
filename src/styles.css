@@ -7,6 +7,13 @@
   --app-text-muted: var(--color-text-secondary);
   --app-brand: var(--color-primary);
   --app-brand-accent: var(--color-warning);
+  --sider-width: clamp(220px, calc(12.5vw + 60px), 300px);
+  --app-content-padding: clamp(8px, calc(1.25vw - 8px), 16px);
+  --sider-bg: color-mix(in srgb, var(--color-text) 55%, var(--color-primary-active));
+  --sider-text: color-mix(in srgb, var(--color-on-primary) 78%, var(--color-primary-bg));
+  --sider-label: color-mix(in srgb, var(--color-on-primary) 66%, transparent);
+  --sider-hover-bg: color-mix(in srgb, var(--color-on-primary) 8%, transparent);
+  --sider-active-bg: color-mix(in srgb, var(--color-on-primary) 14%, transparent);
   font-family: var(--font-family-base);
 }
 

@@ -1,15 +1,16 @@
-<div class="header-content">
+<div class="header-bar">
   <ss-button
-    class="menu-toggle"
+    class="hamburger"
     variant="text"
     shape="circle"
     icon="menu"
     [iconOnly]="true"
-    ariaLabel="Thu gọn hoặc mở rộng menu"
+    ariaLabel="Mở menu điều hướng"
     tooltip="Mở menu"
     (onClick)="menuToggle.emit()"
   ></ss-button>
 
-  <a class="brand" routerLink="/">ShopFlow</a>
-  <span class="header-caption">Khung ứng dụng</span>
+  <ss-breadcrumb class="header-crumb" [items]="breadcrumbItems" [compact]="true"></ss-breadcrumb>
+  <span class="header-title">Trang chủ</span>
+  <span class="spacer"></span>
 </div>

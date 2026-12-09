@@ -1,0 +1,8 @@
+:host {
+  display: block;
+  width: 100%;
+}
+
+.home-page {
+  min-height: 100%;
+}

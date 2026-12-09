@@ -1,50 +1,53 @@
 :host {
   display: block;
-  min-height: 100vh;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
 }
 
-.app-frame {
-  min-height: 100vh;
-  background: var(--app-background);
+.app-layout {
+  height: 100%;
 }
 
 .app-sider {
-  min-height: 100vh;
-  border-right: 1px solid var(--app-border);
-  background: var(--app-surface);
+  height: 100%;
+  overflow: hidden;
+  background: var(--sider-bg);
+}
+
+:host ::ng-deep .app-sider,
+:host ::ng-deep .app-sider .ant-layout-sider-children {
+  background: var(--sider-bg);
+}
+
+.app-right {
+  display: flex;
+  min-width: 0;
+  height: 100%;
+  flex-direction: column;
+}
+
+.app-header {
+  flex: 0 0 56px;
+  height: 56px;
+  padding: 0 24px;
+  border-bottom: 1px solid var(--color-border-secondary);
+  background: var(--color-bg-container);
+}
+
+.app-content {
+  flex: 1 1 auto;
+  overflow: auto;
+  padding: var(--app-content-padding);
+  background: var(--color-bg-layout);
 }
 
 .app-backdrop {
   display: none;
 }
 
-:host ::ng-deep .app-sider .ant-layout-sider-children {
-  background: var(--app-surface);
-}
-
-.app-main {
-  min-width: 0;
-  min-height: 100vh;
-}
-
-.app-header {
-  display: flex;
-  align-items: center;
-  height: 64px;
-  padding: 0 24px;
-  border-bottom: 1px solid var(--app-border);
-  background: var(--app-surface);
-  line-height: normal;
-}
-
-.app-content {
-  min-height: calc(100vh - 64px);
-  padding: 24px;
-  background: var(--app-background);
-}
-
-@media (max-width: 767px) {
-  .app-sider {
+@media (max-width: 767.98px) {
+  .app-layout.is-mobile .app-sider {
     position: fixed;
     inset: 0 auto 0 0;
     z-index: 1001;
@@ -52,10 +55,11 @@
     max-width: 240px !important;
     min-width: 240px !important;
     transform: translateX(-100%);
-    transition: transform 0.2s ease;
+    transition: transform 0.25s ease;
+    box-shadow: 2px 0 8px var(--color-bg-mask);
   }
 
-  .app-frame.mobile-open .app-sider {
+  .app-layout.is-mobile.mobile-open .app-sider {
     transform: translateX(0);
   }
 
@@ -65,14 +69,14 @@
     z-index: 1000;
     display: block;
     border: 0;
-    background: rgb(15 23 42 / 42%);
+    background: var(--color-bg-mask);
   }
 
   .app-header {
-    padding: 0 16px;
+    padding: 0 12px;
   }
 
   .app-content {
-    padding: 16px;
+    padding: var(--app-content-padding) 12px;
   }
 }

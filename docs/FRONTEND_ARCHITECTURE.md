@@ -62,8 +62,9 @@ flowchart TD
   AppCfg -.->|provide SS_ERROR_MESSAGES| PlatUiKit
   AppCfg -.->|withInterceptors| Interceptor
 
-  Routes --> Features
-  Routes -.->|tuong lai| Layout
+  Routes --> Layout
+  Layout --> Features
+  Routes --> AuthPage
   Features --> Shared
   Layout --> Shared
   Shared --> PlatUiKit
@@ -520,7 +521,7 @@ Qua rà soát mã nguồn thực tế, có một số điểm cần lưu ý khi 
 
 > [!IMPORTANT]
 > - [app.config.ts](../src/app/app.config.ts#L17-L34) chưa đăng ký `provideAppInitializer(() => inject(AuthService).init())`, nên khi F5 reload trang, FE mới đọc lại state từ `localStorage` chứ chưa tự xác thực lại `/api/auth/me`.
-> - Thư mục `src/app/core/guards/` hiện đang trống và [LayoutComponent](../src/app/layout/layout.component.ts#L8-L40) chưa được gắn vào [app.routes.ts](../src/app/app.routes.ts#L3-L27). Khi triển khai màn hình cần đăng nhập, cần tạo functional guard (`CanActivateFn`) đọc `AuthService.isAuthenticated()` / `currentUser()` (lưu ý: ẩn UI / guard ở FE chỉ phục vụ UX, kiểm tra quyền cuối cùng luôn do Backend đảm nhiệm).
+> - Thư mục `src/app/core/guards/` hiện đang trống. Khi triển khai màn hình cần đăng nhập, cần tạo functional guard (`CanActivateFn`) đọc `AuthService.isAuthenticated()` / `currentUser()` (lưu ý: ẩn UI / guard ở FE chỉ phục vụ UX, kiểm tra quyền cuối cùng luôn do Backend đảm nhiệm).
 
 ### 5.2. Các chi tiết kỹ thuật nên chuẩn hóa sớm
 

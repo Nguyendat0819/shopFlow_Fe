@@ -108,4 +108,4 @@ Với thanh toán chuyển khoản mô phỏng, frontend gửi yêu cầu tạo 
 5. `messaging` và `assistant`: hội thoại người mua/người bán và chatbot.
 6. `analytics`: kết nối API Python và hoàn thiện dashboard.
 
-Khung hiện tại chỉ tạo cấu trúc thư mục và tài liệu. Các trang, route, API nghiệp vụ và giao diện sẽ được làm dần theo thứ tự trên.
+Feature `storefront` hiện triển khai trang Home tại route gốc và sử dụng layout chung. Các feature, API nghiệp vụ và giao diện còn lại sẽ được làm dần theo thứ tự trên.

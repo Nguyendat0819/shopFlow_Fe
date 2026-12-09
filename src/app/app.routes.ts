@@ -1,10 +1,18 @@
 import { Routes } from '@angular/router';
+import { LayoutComponent } from './layout/layout.component';
 
 export const routes: Routes = [
   {
     path: '',
-    pathMatch: 'full',
-    redirectTo: 'user-access',
+    component: LayoutComponent,
+    children: [
+      {
+        path: '',
+        pathMatch: 'full',
+        loadChildren: () =>
+          import('./features/storefront/storefront.routes').then((module) => module.STOREFRONT_ROUTES),
+      },
+    ],
   },
   {
     path: 'auth/login',

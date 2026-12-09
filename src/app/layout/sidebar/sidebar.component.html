@@ -1,15 +1,33 @@
-<div class="sidebar-content" [class.is-collapsed]="collapsed">
-  <div class="sidebar-heading">Điều hướng</div>
-  <nav aria-label="Điều hướng chính">
-    <a
-      class="nav-link"
-      routerLink="/"
-      routerLinkActive="active"
-      [routerLinkActiveOptions]="{ exact: true }"
-      title="Tổng quan"
-    >
-      <span class="nav-marker" aria-hidden="true">•</span>
-      <span class="nav-label">Tổng quan</span>
-    </a>
+<div class="sidebar" [class.collapsed]="collapsed">
+  <a class="brand" routerLink="/" title="ShopFlow">
+    <span class="brand-logo" aria-hidden="true">S</span>
+    <span class="brand-text" *ngIf="!collapsed">
+      <span class="brand-title">ShopFlow</span>
+      <span class="brand-caption">Cửa hàng trực tuyến</span>
+    </span>
+  </a>
+
+  <nav class="sidebar-menu" aria-label="Điều hướng chính">
+    <ul nz-menu nzTheme="dark" nzMode="inline" [nzInlineCollapsed]="collapsed">
+      <li nz-menu-item [nzMatchRouterExact]="true" title="Trang chủ">
+        <a class="menu-link" routerLink="/">
+          <nz-icon nzType="home" nzTheme="outline" aria-hidden="true"></nz-icon>
+          <span *ngIf="!collapsed">Trang chủ</span>
+        </a>
+      </li>
+    </ul>
   </nav>
+
+  <div class="sidebar-footer">
+    <button
+      type="button"
+      class="collapse-row"
+      [attr.aria-label]="mobile ? 'Đóng menu' : collapsed ? 'Mở rộng menu' : 'Thu gọn menu'"
+      [title]="mobile ? 'Đóng menu' : collapsed ? 'Mở rộng menu' : 'Thu gọn menu'"
+      (click)="toggleCollapsed.emit()"
+    >
+      <nz-icon [nzType]="collapsed ? 'right-circle' : 'left-circle'" aria-hidden="true"></nz-icon>
+      <span *ngIf="!collapsed">{{ mobile ? 'Đóng menu' : 'Thu gọn menu' }}</span>
+    </button>
+  </div>
 </div>
