@@ -1,0 +1,50 @@
+<form
+  class="role-edit-form"
+  [formGroup]="form"
+  (ngSubmit)="submit()"
+  autocomplete="off"
+  novalidate
+>
+  <ss-section title="Thông tin vai trò" [level]="2">
+    <div class="role-edit-grid">
+      <ss-input
+        id="role-edit-code"
+        name="code"
+        label="Mã vai trò"
+        formControlName="code"
+        [viewMode]="true"
+        hint="Mã vai trò không thể thay đổi sau khi tạo."
+      ></ss-input>
+
+      <ss-input
+        id="role-edit-name"
+        name="roleName"
+        label="Tên vai trò"
+        placeholder="Nhập tên hiển thị của vai trò"
+        formControlName="roleName"
+        [required]="true"
+        [maxlength]="100"
+        [trim]="true"
+        [showCount]="true"
+        [errorMessages]="roleNameErrors"
+        hint="Tên hiển thị của vai trò (tối đa 100 ký tự)."
+      ></ss-input>
+
+      <ss-textarea
+        class="role-edit-field--full"
+        name="description"
+        label="Mô tả"
+        placeholder="Mô tả phạm vi nghiệp vụ của vai trò"
+        formControlName="description"
+        [showLabel]="true"
+        [maxLength]="500"
+        [rows]="4"
+        [showCount]="true"
+        [optional]="true"
+        [resize]="textareaResize"
+        [errorMessages]="descriptionErrors"
+        helperText="Mô tả tùy chọn về phạm vi nghiệp vụ, tối đa 500 ký tự."
+      ></ss-textarea>
+    </div>
+  </ss-section>
+</form>

@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Observable, finalize, map } from 'rxjs';
 import { toDisplayDate } from '@platform/shared';
 import {
+  SsConfirmService,
   SsDataTableComponent,
   SsDialogService,
   SsInputComponent,
@@ -23,6 +24,7 @@ import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from '@core/constants/app.consta
 import type { ApiError } from '@core/models/api-error.model';
 import { RoleCreateDialogComponent } from '../components/role-create-dialog/role-create-dialog.component';
 import { RoleDetailDialogComponent } from '../components/role-detail-dialog/role-detail-dialog.component';
+import { RoleEditDialogComponent } from '../components/role-edit-dialog/role-edit-dialog.component';
 import type { RoleDetailResponse } from '../models/role-detail-response.model';
 import type { RoleResponse } from '../models/role-response.model';
 import type { RoleSearchRequest } from '../models/role-search-request.model';
@@ -34,6 +36,8 @@ const ROLE_PRIMARY_ACTION = {
 
 const ROLE_ROW_ACTION = {
   VIEW_DETAIL: 'view-detail',
+  EDIT: 'edit',
+  DELETE: 'delete',
 } as const;
 
 const ROLE_ERROR_CODES = {
@@ -51,12 +55,14 @@ const ROLE_DIALOG_WIDTH = 600;
 })
 export class RolePageComponent implements OnInit {
   private readonly roleAdminService = inject(RoleAdminService);
+  private readonly confirmService = inject(SsConfirmService);
   private readonly dialogService = inject(SsDialogService);
   private readonly loadingService = inject(SsLoadingService);
   private readonly toastService = inject(SsToastService);
   private readonly destroyRef = inject(DestroyRef);
 
   private loadingDetail = false;
+  private deletingRole = false;
 
   @ViewChild(SsDataTableComponent)
   protected roleTable?: SsDataTableComponent<RoleResponse>;
@@ -163,6 +169,17 @@ export class RolePageComponent implements OnInit {
           label: 'Xem chi tiết',
           icon: 'eye',
         },
+        {
+          key: ROLE_ROW_ACTION.EDIT,
+          label: 'Chỉnh sửa',
+          icon: 'edit',
+        },
+        {
+          key: ROLE_ROW_ACTION.DELETE,
+          label: 'Xóa',
+          icon: 'delete',
+          danger: true,
+        },
       ],
       dataSource: (query) => this.loadRoles(query),
     };
@@ -179,6 +196,10 @@ export class RolePageComponent implements OnInit {
   onRowAction(event: SsDtActionClick<RoleResponse>): void {
     if (event.action.key === ROLE_ROW_ACTION.VIEW_DETAIL) {
       this.openRoleDetail(event.row);
+    } else if (event.action.key === ROLE_ROW_ACTION.EDIT) {
+      this.openEditRoleDialog(event.row);
+    } else if (event.action.key === ROLE_ROW_ACTION.DELETE) {
+      void this.confirmDeleteRole(event.row);
     }
   }
 
@@ -232,6 +253,126 @@ export class RolePageComponent implements OnInit {
           });
 
           // Vai trò vừa bị xóa/vô hiệu hóa (404 / RL-001): nạp lại bảng để đồng bộ dữ liệu hiển thị.
+          if (this.isRoleNotFoundError(error)) {
+            this.roleTable?.reload();
+          }
+        },
+      });
+  }
+
+  // Gọi API GET /api/admin/roles/{code} lấy dữ liệu mới nhất rồi mở hộp thoại chỉnh sửa vai trò.
+  private openEditRoleDialog(row: RoleResponse): void {
+    const code = (row.code ?? '').trim();
+    if (!code || this.loadingDetail) {
+      return;
+    }
+
+    this.loadingDetail = true;
+    this.loadingService.show('Đang tải thông tin vai trò...');
+
+    this.roleAdminService
+      .getDetailRole(code)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => {
+          this.loadingDetail = false;
+          this.loadingService.hide();
+        }),
+      )
+      .subscribe({
+        next: (response) => {
+          this.dialogService
+            .open<RoleDetailResponse, RoleResponse>(RoleEditDialogComponent, {
+              title: 'Cập nhật vai trò',
+              width: ROLE_DIALOG_WIDTH,
+              maskClosable: false,
+              data: response.data,
+              buttons: [
+                { label: 'Hủy', action: 'cancel', color: 'danger', variant: 'outline' },
+                { label: 'Lưu thay đổi', action: 'confirm', color: 'primary', variant: 'solid' },
+              ],
+            })
+            .afterClosed()
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe((updatedRole) => {
+              if (updatedRole) {
+                this.roleTable?.reload();
+              }
+            });
+        },
+        error: (error: unknown) => {
+          this.toastService.show({
+            severity: 'error',
+            summary: 'Không thể tải thông tin vai trò',
+            detail: this.getErrorMessage(
+              error,
+              'Không thể tải thông tin vai trò lúc này. Vui lòng thử lại.',
+            ),
+          });
+
+          // Vai trò vừa bị xóa/vô hiệu hóa (404 / RL-001): nạp lại bảng để đồng bộ dữ liệu hiển thị.
+          if (this.isRoleNotFoundError(error)) {
+            this.roleTable?.reload();
+          }
+        },
+      });
+  }
+
+  // Mở hộp thoại xác nhận rồi gọi DELETE /api/admin/roles/{code} xóa mềm vai trò và tải lại bảng.
+  private async confirmDeleteRole(row: RoleResponse): Promise<void> {
+    const code = (row.code ?? '').trim();
+    if (!code || this.deletingRole) {
+      return;
+    }
+
+    const displayName = (row.roleName ?? '').trim() || code;
+    const confirmed = await this.confirmService.confirm(
+      'Xác nhận xóa vai trò',
+      `Bạn có chắc chắn muốn xóa vai trò "${displayName}" (${code})? Vai trò sẽ ngừng hoạt động trong hệ thống.`,
+      {
+        type: 'danger',
+        okText: 'Xóa vai trò',
+        cancelText: 'Hủy',
+      },
+    );
+
+    if (!confirmed || this.deletingRole) {
+      return;
+    }
+
+    this.deletingRole = true;
+    this.loadingService.show('Đang xóa vai trò...');
+
+    this.roleAdminService
+      .deleteRole(code)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => {
+          this.deletingRole = false;
+          this.loadingService.hide();
+        }),
+      )
+      .subscribe({
+        next: (response) => {
+          const deletedName = response.data?.roleName?.trim() || displayName;
+          this.toastService.show({
+            severity: 'success',
+            summary: 'Xóa vai trò thành công',
+            detail: `Đã xóa vai trò "${deletedName}" (${code}).`,
+          });
+          this.roleTable?.reload();
+        },
+        error: (error: unknown) => {
+          this.toastService.show({
+            severity: 'error',
+            summary: 'Không thể xóa vai trò',
+            detail: this.getErrorMessage(
+              error,
+              'Không thể xóa vai trò lúc này. Vui lòng thử lại.',
+            ),
+          });
+
+          // Vai trò đã bị xóa trước đó (404 / RL-001): nạp lại bảng để đồng bộ danh sách.
           if (this.isRoleNotFoundError(error)) {
             this.roleTable?.reload();
           }

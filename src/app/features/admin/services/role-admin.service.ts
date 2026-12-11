@@ -8,6 +8,7 @@ import type { RoleCreateRequest } from '../models/role-create-request.model';
 import type { RoleDetailResponse } from '../models/role-detail-response.model';
 import type { RoleResponse } from '../models/role-response.model';
 import type { RoleSearchRequest } from '../models/role-search-request.model';
+import type { RoleUpdateRequest } from '../models/role-update-request.model';
 
 @Injectable({ providedIn: 'root' })
 export class RoleAdminService extends BaseService {
@@ -36,6 +37,23 @@ export class RoleAdminService extends BaseService {
     return this.post<ApiResponse<RoleResponse>>(
       ROLE_API_ENDPOINTS.CREATE,
       request,
+      ROLE_API_ENDPOINTS.ROOT,
+    );
+  }
+
+  // Cập nhật tên và mô tả vai trò theo hợp đồng PUT /api/admin/roles/{code} của backend.
+  updateRole(code: string, request: RoleUpdateRequest): Observable<ApiResponse<RoleResponse>> {
+    return this.put<ApiResponse<RoleResponse>>(
+      ROLE_API_ENDPOINTS.UPDATE(code),
+      request,
+      ROLE_API_ENDPOINTS.ROOT,
+    );
+  }
+
+  // Xóa mềm vai trò đang hoạt động theo hợp đồng DELETE /api/admin/roles/{code} của backend.
+  deleteRole(code: string): Observable<ApiResponse<RoleResponse>> {
+    return this.delete<ApiResponse<RoleResponse>>(
+      ROLE_API_ENDPOINTS.DELETE(code),
       ROLE_API_ENDPOINTS.ROOT,
     );
   }

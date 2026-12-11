@@ -3,4 +3,6 @@ export const ROLE_API_ENDPOINTS = {
   SEARCH: '',
   CREATE: '',
   DETAIL: (code: string) => `/${encodeURIComponent(code.trim())}`,
+  UPDATE: (code: string) => `/${encodeURIComponent(code.trim())}`,
+  DELETE: (code: string) => `/${encodeURIComponent(code.trim())}`,
 } as const;
