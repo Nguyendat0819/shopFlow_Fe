@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { Component, DestroyRef, inject } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
@@ -31,8 +31,10 @@ type AuthMode = 'login' | 'register';
 export class AuthPageComponent {
   private readonly authService = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly registrationService = inject(AuthRegistrationService);
   private readonly toastService = inject(SsToastService);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly confirmPasswordErrors = {
     passwordMismatch: 'Mật khẩu xác nhận chưa khớp',
@@ -82,14 +84,17 @@ export class AuthPageComponent {
 
   constructor() {
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
-      if (params.get('mode') === 'login') {
-        this.switchMode('login');
+      const mode = params.get('mode');
+      if (mode === 'login' || mode === 'register') {
+        this.switchMode(mode);
       }
     });
 
-    this.registerForm.controls.password.valueChanges.subscribe(() => {
-      this.registerForm.controls.confirmPassword.updateValueAndValidity({ emitEvent: false });
-    });
+    this.registerForm.controls.password.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => {
+        this.registerForm.controls.confirmPassword.updateValueAndValidity({ emitEvent: false });
+      });
   }
 
   switchMode(mode: AuthMode): void {
@@ -100,7 +105,9 @@ export class AuthPageComponent {
     this.loginSuccessName = '';
   }
 
+  // Gửi thông tin đăng nhập và chuyển tới trang chủ khi xác thực thành công.
   submitLogin(): void {
+    // Bước 1: Đánh dấu lỗi để người dùng sửa form và tránh gửi nhiều request đăng nhập.
     this.loginForm.markAllAsTouched();
 
     if (this.loginForm.invalid || this.submitting) {
@@ -109,6 +116,7 @@ export class AuthPageComponent {
 
     const { username, password } = this.loginForm.getRawValue();
     this.submitting = true;
+    // Bước 2: AuthService lưu token và nạp hồ sơ trước khi hoàn tất đăng nhập.
     this.authService
       .login({ username: username.trim(), password })
       .then((user) => {
@@ -119,8 +127,12 @@ export class AuthPageComponent {
           summary: 'Đăng nhập thành công',
           detail: `Xin chào ${this.loginSuccessName}.`,
         });
+
+        // Bước 3: Mở Home để authGuard xác minh access token trước khi hiển thị trang.
+        void this.router.navigateByUrl('/');
       })
       .catch((error: unknown) => {
+        // Bước 4: Giữ form đăng nhập và hiển thị lỗi phù hợp với phản hồi của API.
         this.toastService.show({
           severity: 'error',
           summary: 'Đăng nhập thất bại',
@@ -128,6 +140,7 @@ export class AuthPageComponent {
         });
       })
       .finally(() => {
+        // Bước 5: Cho phép gửi lại form sau khi cả nhánh thành công hoặc lỗi kết thúc.
         this.submitting = false;
       });
   }
@@ -143,7 +156,10 @@ export class AuthPageComponent {
     this.submitting = true;
     this.registrationService
       .register({ username: username.trim(), email: email.trim(), password })
-      .pipe(finalize(() => (this.submitting = false)))
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => (this.submitting = false)),
+      )
       .subscribe({
         next: (response) => {
           this.registrationResult = response.data;

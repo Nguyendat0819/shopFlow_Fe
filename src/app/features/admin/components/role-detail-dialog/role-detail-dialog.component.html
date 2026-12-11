@@ -1,0 +1,34 @@
+<form
+  class="role-detail-form"
+  [formGroup]="form"
+  ssViewMode
+  novalidate
+  aria-label="Thông tin chi tiết vai trò"
+>
+  <ss-section title="Thông tin vai trò" [level]="2">
+    <div class="role-detail-grid">
+      <ss-input
+        id="role-detail-code"
+        name="code"
+        label="Mã vai trò"
+        formControlName="code"
+      ></ss-input>
+
+      <ss-input
+        id="role-detail-name"
+        name="roleName"
+        label="Tên vai trò"
+        formControlName="roleName"
+      ></ss-input>
+
+      <ss-textarea
+        class="role-detail-field--full"
+        name="description"
+        label="Mô tả"
+        formControlName="description"
+        [showLabel]="true"
+        [maxLength]="500"
+      ></ss-textarea>
+    </div>
+  </ss-section>
+</form>

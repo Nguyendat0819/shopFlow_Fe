@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { authGuard } from './core/guards/auth.guard';
 import { LayoutComponent } from './layout/layout.component';
 
 export const routes: Routes = [
@@ -9,8 +10,19 @@ export const routes: Routes = [
       {
         path: '',
         pathMatch: 'full',
+        // Bảo vệ Home: chỉ tiếp tục khi access token còn hạn sau bước kiểm tra hoặc refresh.
+        canActivate: [authGuard],
         loadChildren: () =>
-          import('./features/storefront/storefront.routes').then((module) => module.STOREFRONT_ROUTES),
+          import('./features/storefront/storefront.routes').then(
+            (module) => module.STOREFRONT_ROUTES,
+          ),
+      },
+      {
+        path: 'admin',
+        canActivate: [authGuard],
+        data: { breadcrumb: 'Quản trị' },
+        loadChildren: () =>
+          import('./features/admin/admin.routes').then((module) => module.ADMIN_ROUTES),
       },
     ],
   },

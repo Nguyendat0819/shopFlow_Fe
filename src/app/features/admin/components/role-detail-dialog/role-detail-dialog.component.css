@@ -1,0 +1,34 @@
+:host {
+  display: block;
+}
+
+/* Không đặt gap lên form chứa trực tiếp ss-section vì ss-section tự quản lý khoảng cách và divider giữa các khối. */
+.role-detail-form {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+}
+
+.role-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--space-md);
+  min-width: 0;
+}
+
+.role-detail-grid > * {
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+.role-detail-field--full {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 575.98px) {
+  .role-detail-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

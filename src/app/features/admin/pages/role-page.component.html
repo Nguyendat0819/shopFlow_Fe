@@ -1,0 +1,40 @@
+<main class="role-page" aria-label="Quản lý vai trò">
+  <ss-data-table
+    [columns]="columns"
+    [settings]="tableSettings"
+    [fill]="true"
+    (primaryClick)="onPrimaryButtonClick($event)"
+    (actionClick)="onRowAction($event)"
+    (error)="onLoadError($event)"
+  ></ss-data-table>
+
+  <ng-template #roleFilterTemplate let-filterModel>
+    <div class="role-filter-fields">
+      <ss-input
+        id="role-filter-code"
+        name="filterCode"
+        label="Mã vai trò"
+        placeholder="Nhập chính xác mã vai trò (vd: ADMIN)"
+        [maxlength]="50"
+        [trim]="true"
+        [allowClear]="true"
+        hint="Tìm khớp chính xác theo mã vai trò."
+        [(ngModel)]="filterModel['code']"
+        (keydown.enter)="roleTable?.applyFilter()"
+      ></ss-input>
+
+      <ss-input
+        id="role-filter-name"
+        name="filterRoleName"
+        label="Tên vai trò"
+        placeholder="Nhập từ khóa tên vai trò"
+        [maxlength]="100"
+        [trim]="true"
+        [allowClear]="true"
+        hint="Tìm gần đúng, không phân biệt hoa thường."
+        [(ngModel)]="filterModel['roleName']"
+        (keydown.enter)="roleTable?.applyFilter()"
+      ></ss-input>
+    </div>
+  </ng-template>
+</main>

@@ -16,6 +16,7 @@
     "target": "ES2022",
     "module": "preserve",
     "moduleResolution": "bundler",
+    "preserveSymlinks": true,
     "paths": {
       "@app/*": [
         "src/app/*"
@@ -37,12 +38,6 @@
       ],
       "@shared": [
         "src/app/shared/index.ts"
-      ],
-      "@platform/shared": [
-        "../../Code/mfe-platform-libs-no-keycloak/dist/platform/shared/index.d.ts"
-      ],
-      "@platform/ui-kit": [
-        "../../Code/mfe-platform-libs-no-keycloak/dist/platform/ui-kit/index.d.ts"
       ]
     }
   },

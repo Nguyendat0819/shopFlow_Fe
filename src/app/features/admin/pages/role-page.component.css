@@ -1,0 +1,32 @@
+/* Để linkFillChain của ss-data-table/ss-card tự nối chuỗi chiều cao từ .app-content,
+   tránh xung đột height: 100% gây thanh cuộn dọc kép; min-width: 0 chặn tràn ngang trong flex. */
+:host {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.role-page {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.role-filter-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.role-filter-fields > * {
+  margin-bottom: 0;
+}
+
+@media (max-width: 767.98px) {
+  .role-page {
+    flex: 0 1 auto;
+  }
+}

@@ -23,6 +23,7 @@ import {
   SsPopupComponent,
   SsProgressBarComponent,
   SsRadioComponent,
+  SsSectionComponent,
   SsSelectComponent,
   SsSpinComponent,
   SsSwitchComponent,
@@ -33,6 +34,7 @@ import {
   SsTooltipComponent,
   SsTreeTableComponent,
   SsUploadComponent,
+  SsViewModeDirective,
 } from '@platform/ui-kit';
 
 const UI_KIT_COMPONENTS = [
@@ -60,6 +62,8 @@ const UI_KIT_COMPONENTS = [
   SsTagComponent,
   SsBadgeComponent,
   SsDescriptionsComponent,
+  SsSectionComponent,
+  SsViewModeDirective,
   SsTabComponent,
   SsTabsComponent,
   SsBreadcrumbComponent,

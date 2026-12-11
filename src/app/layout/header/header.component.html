@@ -10,7 +10,7 @@
     (onClick)="menuToggle.emit()"
   ></ss-button>
 
-  <ss-breadcrumb class="header-crumb" [items]="breadcrumbItems" [compact]="true"></ss-breadcrumb>
-  <span class="header-title">Trang chủ</span>
+  <ss-breadcrumb class="header-crumb" [items]="breadcrumbItems()" [compact]="true"></ss-breadcrumb>
+  <span class="header-title">{{ pageTitle() }}</span>
   <span class="spacer"></span>
 </div>

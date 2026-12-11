@@ -1,0 +1,312 @@
+import { Component, DestroyRef, OnInit, TemplateRef, ViewChild, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
+import { Observable, finalize, map } from 'rxjs';
+import { toDisplayDate } from '@platform/shared';
+import {
+  SsDataTableComponent,
+  SsDialogService,
+  SsInputComponent,
+  SsLoadingService,
+  SsToastService,
+  fromSpringPage,
+  toPageRequest,
+  toSortParams,
+  type SsDtActionClick,
+  type SsDtButton,
+  type SsDtColumn,
+  type SsDtConfig,
+  type SsDtPage,
+  type SsDtQuery,
+} from '@platform/ui-kit';
+import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from '@core/constants/app.constants';
+import type { ApiError } from '@core/models/api-error.model';
+import { RoleCreateDialogComponent } from '../components/role-create-dialog/role-create-dialog.component';
+import { RoleDetailDialogComponent } from '../components/role-detail-dialog/role-detail-dialog.component';
+import type { RoleDetailResponse } from '../models/role-detail-response.model';
+import type { RoleResponse } from '../models/role-response.model';
+import type { RoleSearchRequest } from '../models/role-search-request.model';
+import { RoleAdminService } from '../services/role-admin.service';
+
+const ROLE_PRIMARY_ACTION = {
+  CREATE: 'create',
+} as const;
+
+const ROLE_ROW_ACTION = {
+  VIEW_DETAIL: 'view-detail',
+} as const;
+
+const ROLE_ERROR_CODES = {
+  NOT_FOUND: 'RL-001',
+} as const;
+
+const ROLE_DIALOG_WIDTH = 600;
+
+@Component({
+  selector: 'app-role-page',
+  standalone: true,
+  imports: [FormsModule, SsDataTableComponent, SsInputComponent],
+  templateUrl: './role-page.component.html',
+  styleUrl: './role-page.component.css',
+})
+export class RolePageComponent implements OnInit {
+  private readonly roleAdminService = inject(RoleAdminService);
+  private readonly dialogService = inject(SsDialogService);
+  private readonly loadingService = inject(SsLoadingService);
+  private readonly toastService = inject(SsToastService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  private loadingDetail = false;
+
+  @ViewChild(SsDataTableComponent)
+  protected roleTable?: SsDataTableComponent<RoleResponse>;
+
+  @ViewChild('roleFilterTemplate', { static: true })
+  private readonly roleFilterTemplate?: TemplateRef<unknown>;
+
+  // Bề rộng thiết kế (mốc 1920px) cho toàn bộ 6 cột: tổng cộng 60 STT + 150 + 190 + 240 + 130 + 150 + 160 + 64 thao tác = 1144px.
+  // Không truyền settings.scrollX để ss-data-table.autoScrollX() tự cộng theo cột đang hiện và co theo --font-size-base
+  // (~981px ở 1280px <= ~997px vùng khả dụng cả khi có thanh cuộn dọc), đồng thời giãn đều tỷ lệ các cột trên màn rộng.
+  readonly columns: SsDtColumn<RoleResponse>[] = [
+    {
+      key: 'code',
+      header: 'Mã vai trò',
+      field: 'code',
+      type: 'link',
+      width: '150px',
+      sortable: true,
+      filterable: true,
+      noWrap: true,
+      onClick: (row) => this.openRoleDetail(row),
+    },
+    {
+      key: 'roleName',
+      header: 'Tên vai trò',
+      field: 'roleName',
+      width: '190px',
+      sortable: true,
+      filterable: true,
+    },
+    {
+      key: 'description',
+      header: 'Mô tả',
+      field: 'description',
+      width: '240px',
+      maxLines: 2,
+      sortable: false,
+      format: (row) => row.description?.trim() || '—',
+    },
+    {
+      key: 'createdBy',
+      header: 'Người tạo',
+      field: 'createdBy',
+      width: '130px',
+      sortable: true,
+      noWrap: true,
+      format: (row) => row.createdBy?.trim() || '—',
+    },
+    {
+      key: 'createdAt',
+      header: 'Ngày tạo',
+      field: 'createdAt',
+      width: '150px',
+      align: 'center',
+      sortable: true,
+      noWrap: true,
+      format: (row) => toDisplayDate(row.createdAt, 'dd/MM/yyyy HH:mm'),
+    },
+    {
+      key: 'updatedAt',
+      header: 'Ngày cập nhật',
+      field: 'updatedAt',
+      width: '160px',
+      align: 'center',
+      sortable: true,
+      noWrap: true,
+      format: (row) => toDisplayDate(row.updatedAt, 'dd/MM/yyyy HH:mm'),
+    },
+  ];
+
+  tableSettings: SsDtConfig<RoleResponse> = {};
+
+  // Khởi tạo cấu hình bảng một lần duy nhất sau khi đã có filterTemplate để tránh nạp trùng API.
+  ngOnInit(): void {
+    this.tableSettings = {
+      title: 'Quản lý vai trò',
+      description: 'Tra cứu danh sách vai trò và tạo mới vai trò phân quyền trong hệ thống.',
+      cardIcon: 'team',
+      rowKey: 'code',
+      showIndex: true,
+      searchable: true,
+      searchPlaceholder: 'Tìm theo tên vai trò...',
+      searchMaxLength: 100,
+      showFilter: true,
+      showSort: true,
+      showSetting: true,
+      serverSide: true,
+      pageSize: DEFAULT_PAGE_SIZE,
+      pageSizeOptions: [...PAGE_SIZE_OPTIONS],
+      emptyText: 'Chưa có vai trò nào phù hợp.',
+      errorText: 'Không tải được danh sách vai trò.',
+      filterTemplate: this.roleFilterTemplate,
+      primaryButtons: [
+        {
+          key: ROLE_PRIMARY_ACTION.CREATE,
+          label: 'Thêm mới',
+          type: 'primary',
+          icon: 'plus',
+        },
+      ],
+      rowActions: [
+        {
+          key: ROLE_ROW_ACTION.VIEW_DETAIL,
+          label: 'Xem chi tiết',
+          icon: 'eye',
+        },
+      ],
+      dataSource: (query) => this.loadRoles(query),
+    };
+  }
+
+  // Xử lý nút hành động chính trên thanh công cụ bảng.
+  onPrimaryButtonClick(button: SsDtButton): void {
+    if (button.key === ROLE_PRIMARY_ACTION.CREATE) {
+      this.openCreateRoleDialog();
+    }
+  }
+
+  // Xử lý thao tác theo từng dòng vai trò trong menu cột thao tác.
+  onRowAction(event: SsDtActionClick<RoleResponse>): void {
+    if (event.action.key === ROLE_ROW_ACTION.VIEW_DETAIL) {
+      this.openRoleDetail(event.row);
+    }
+  }
+
+  // Thông báo lỗi tải danh sách khi dataSource trả lỗi từ BaseService.
+  onLoadError(error: unknown): void {
+    this.toastService.show({
+      severity: 'error',
+      summary: 'Không thể tải danh sách vai trò',
+      detail: this.getErrorMessage(error, 'Không thể tải danh sách vai trò lúc này. Vui lòng thử lại.'),
+    });
+  }
+
+  // Gọi API GET /api/admin/roles/{code} lấy dữ liệu mới nhất rồi mở hộp thoại chi tiết vai trò.
+  private openRoleDetail(row: RoleResponse): void {
+    const code = (row.code ?? '').trim();
+    if (!code || this.loadingDetail) {
+      return;
+    }
+
+    this.loadingDetail = true;
+    this.loadingService.show('Đang tải chi tiết vai trò...');
+
+    this.roleAdminService
+      .getDetailRole(code)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => {
+          this.loadingDetail = false;
+          this.loadingService.hide();
+        }),
+      )
+      .subscribe({
+        next: (response) => {
+          this.dialogService.open<RoleDetailResponse, void>(RoleDetailDialogComponent, {
+            title: 'Chi tiết vai trò',
+            width: ROLE_DIALOG_WIDTH,
+            data: response.data,
+            buttons: [
+              { label: 'Đóng', action: 'close', color: 'neutral', variant: 'outline' },
+            ],
+          });
+        },
+        error: (error: unknown) => {
+          this.toastService.show({
+            severity: 'error',
+            summary: 'Không thể tải chi tiết vai trò',
+            detail: this.getErrorMessage(
+              error,
+              'Không thể tải chi tiết vai trò lúc này. Vui lòng thử lại.',
+            ),
+          });
+
+          // Vai trò vừa bị xóa/vô hiệu hóa (404 / RL-001): nạp lại bảng để đồng bộ dữ liệu hiển thị.
+          if (this.isRoleNotFoundError(error)) {
+            this.roleTable?.reload();
+          }
+        },
+      });
+  }
+
+  // Mở hộp thoại thêm mới vai trò và tải lại bảng ngay sau khi tạo thành công.
+  private openCreateRoleDialog(): void {
+    this.dialogService
+      .open<null, RoleResponse>(RoleCreateDialogComponent, {
+        title: 'Thêm mới vai trò',
+        width: ROLE_DIALOG_WIDTH,
+        maskClosable: false,
+        buttons: [
+          { label: 'Hủy', action: 'cancel', color: 'danger', variant: 'outline' },
+          { label: 'Tạo vai trò', action: 'confirm', color: 'primary', variant: 'solid' },
+        ],
+      })
+      .afterClosed()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((createdRole) => {
+        if (createdRole) {
+          this.roleTable?.reload();
+        }
+      });
+  }
+
+  // Chuyển query của ss-data-table sang RoleSearchRequest khớp API GET /api/admin/roles.
+  private loadRoles(query: SsDtQuery): Observable<SsDtPage<RoleResponse>> {
+    const pageReq = toPageRequest(query);
+    const sorts = toSortParams(query);
+    const filterCode = query.filter['code']?.trim() || undefined;
+    // Backend hiện chưa lọc theo PageDto.search; ánh xạ ô tìm nhanh vào roleName nếu drawer chưa nhập roleName.
+    const filterRoleName = query.filter['roleName']?.trim() || query.search.trim() || undefined;
+
+    const request: RoleSearchRequest = {
+      page: pageReq.page,
+      size: pageReq.size,
+      code: filterCode,
+      roleName: filterRoleName,
+      sort: pageReq.sort,
+      direction: pageReq.sortDirection,
+      sorts: sorts.length ? sorts : undefined,
+    };
+
+    return this.roleAdminService
+      .searchRoles(request)
+      .pipe(map((response) => fromSpringPage(response.data)));
+  }
+
+  private getErrorMessage(error: unknown, fallback: string): string {
+    if (this.isApiError(error) && error.message.trim()) {
+      return error.message;
+    }
+
+    return fallback;
+  }
+
+  private isRoleNotFoundError(error: unknown): boolean {
+    if (!this.isApiError(error)) {
+      return false;
+    }
+
+    return error.status === 404 || error.errorDetail?.code === ROLE_ERROR_CODES.NOT_FOUND;
+  }
+
+  private isApiError(error: unknown): error is ApiError {
+    return (
+      typeof error === 'object' &&
+      error !== null &&
+      'message' in error &&
+      typeof (error as { message: unknown }).message === 'string' &&
+      'status' in error &&
+      typeof (error as { status: unknown }).status === 'number'
+    );
+  }
+}

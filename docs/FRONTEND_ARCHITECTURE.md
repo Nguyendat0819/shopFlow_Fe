@@ -521,7 +521,7 @@ Qua rà soát mã nguồn thực tế, có một số điểm cần lưu ý khi 
 
 > [!IMPORTANT]
 > - [app.config.ts](../src/app/app.config.ts#L17-L34) chưa đăng ký `provideAppInitializer(() => inject(AuthService).init())`, nên khi F5 reload trang, FE mới đọc lại state từ `localStorage` chứ chưa tự xác thực lại `/api/auth/me`.
-> - Thư mục `src/app/core/guards/` hiện đang trống. Khi triển khai màn hình cần đăng nhập, cần tạo functional guard (`CanActivateFn`) đọc `AuthService.isAuthenticated()` / `currentUser()` (lưu ý: ẩn UI / guard ở FE chỉ phục vụ UX, kiểm tra quyền cuối cùng luôn do Backend đảm nhiệm).
+> - [auth.guard.ts](../src/app/core/guards/auth.guard.ts) bảo vệ route Home: yêu cầu access token, refresh khi token hết hạn hoặc sắp hết hạn, rồi chuyển tới đăng nhập nếu không có token hợp lệ. Guard FE phục vụ UX; Backend vẫn chịu trách nhiệm kiểm tra quyền cuối cùng.
 
 ### 5.2. Các chi tiết kỹ thuật nên chuẩn hóa sớm
 

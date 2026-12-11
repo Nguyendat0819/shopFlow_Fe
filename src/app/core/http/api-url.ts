@@ -3,6 +3,7 @@ import { AUTH_API_PATHS } from '../constants/auth.constants';
 
 export type ApiModule =
   | 'account'
+  | 'admin'
   | 'catalog'
   | 'inventory'
   | 'cart'

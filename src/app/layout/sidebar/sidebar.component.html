@@ -15,6 +15,12 @@
           <span *ngIf="!collapsed">Trang chủ</span>
         </a>
       </li>
+      <li nz-menu-item [nzMatchRouterExact]="true" title="Vai trò">
+        <a class="menu-link" routerLink="/admin/roles">
+          <nz-icon nzType="team" nzTheme="outline" aria-hidden="true"></nz-icon>
+          <span *ngIf="!collapsed">Vai trò</span>
+        </a>
+      </li>
     </ul>
   </nav>
 
@@ -29,5 +35,33 @@
       <nz-icon [nzType]="collapsed ? 'right-circle' : 'left-circle'" aria-hidden="true"></nz-icon>
       <span *ngIf="!collapsed">{{ mobile ? 'Đóng menu' : 'Thu gọn menu' }}</span>
     </button>
+
+    <button
+      type="button"
+      class="profile"
+      nz-dropdown
+      [nzDropdownMenu]="profileMenu"
+      nzTrigger="click"
+      nzPlacement="topRight"
+      [title]="userName"
+      aria-label="Mở menu hồ sơ người dùng"
+      aria-haspopup="menu"
+    >
+      <nz-avatar [nzText]="userInitial" [nzSize]="32" aria-hidden="true"></nz-avatar>
+      <span class="profile-text" *ngIf="!collapsed">
+        <span class="profile-name">{{ userName }}</span>
+        <span class="profile-role">{{ authService.currentUser()?.email || 'Tài khoản của tôi' }}</span>
+      </span>
+      <nz-icon *ngIf="!collapsed" class="profile-caret" nzType="up" aria-hidden="true"></nz-icon>
+    </button>
+
+    <nz-dropdown-menu #profileMenu="nzDropdownMenu">
+      <ul nz-menu>
+        <li nz-menu-item (click)="logoutRequested.emit()">
+          <nz-icon nzType="logout" nzTheme="outline" aria-hidden="true"></nz-icon>
+          <span>Đăng xuất</span>
+        </li>
+      </ul>
+    </nz-dropdown-menu>
   </div>
 </div>

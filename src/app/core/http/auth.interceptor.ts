@@ -3,14 +3,13 @@ import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '@platform/shared';
 import { catchError, from, switchMap, throwError } from 'rxjs';
+import { isAccessTokenExpiringSoon } from '../auth/auth-token.utils';
 import {
   AUTH_LOGIN_ROUTE,
   AUTH_PUBLIC_SESSION_PATHS,
   AUTH_UNAUTHORIZED_STATUS_CODE,
   AUTH_UNAUTHORIZED_STATUS_TEXT,
   AUTHORIZATION_SCHEME,
-  MILLISECONDS_PER_SECOND,
-  TOKEN_REFRESH_EARLY_SECONDS,
 } from '../constants/auth.constants';
 
 // Các endpoint công khai không được tự gọi refresh để tránh vòng lặp xác thực.
@@ -35,29 +34,6 @@ const pathnameOf = (url: string): string | null => {
   } catch {
     // Bước 2: Không nhận diện endpoint khi URL sai định dạng.
     return null;
-  }
-};
-
-// Kiểm tra access token có nằm trong khoảng cần làm mới sớm hay không.
-const tokenExpiresSoon = (token: string | null): boolean => {
-  // Bước 1: Bỏ qua khi chưa có token.
-  if (!token) return false;
-
-  try {
-    // Bước 2: Đọc claim exp từ payload JWT để so sánh thời hạn.
-    const payload = token.split('.')[1];
-    if (!payload) return false;
-    const base64 = payload.replace(/-/g, '+').replace(/_/g, '/');
-    const claims = JSON.parse(atob(base64)) as { exp?: unknown };
-    // JWT ghi `exp` theo giây; làm mới sớm để tránh request bắt đầu đúng lúc token hết hạn.
-    // Bước 3: Chỉ coi token sắp hết hạn khi exp hợp lệ và nằm trong ngưỡng cấu hình.
-    return (
-      typeof claims.exp === 'number' &&
-      claims.exp <= Date.now() / MILLISECONDS_PER_SECOND + TOKEN_REFRESH_EARLY_SECONDS
-    );
-  } catch {
-    // Bước 4: Để nhánh xử lý 401 quyết định khi payload token không đọc được.
-    return false;
   }
 };
 
@@ -87,7 +63,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
   // Bước 2: Kiểm tra thời hạn access token để quyết định có cần refresh trước request.
   const currentToken = auth.getToken();
-  const refreshBeforeRequest = tokenExpiresSoon(currentToken);
+  const refreshBeforeRequest = isAccessTokenExpiringSoon(currentToken);
   return from(auth.ensureValidToken(refreshBeforeRequest)).pipe(
     switchMap((accessToken) => {
       // Bước 3: Buộc đăng nhập lại nếu cần refresh nhưng thư viện không cấp token mới.
