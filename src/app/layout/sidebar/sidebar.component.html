@@ -21,6 +21,12 @@
           <span *ngIf="!collapsed">Vai trò</span>
         </a>
       </li>
+      <li nz-menu-item [nzMatchRouterExact]="true" title="Menu">
+        <a class="menu-link" routerLink="/admin/menus">
+          <nz-icon nzType="menu" nzTheme="outline" aria-hidden="true"></nz-icon>
+          <span *ngIf="!collapsed">Menu</span>
+        </a>
+      </li>
     </ul>
   </nav>
 

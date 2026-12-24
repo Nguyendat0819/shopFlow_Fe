@@ -6,6 +6,7 @@ import type { ApiResponse, Page } from '@core/models/api-response.interface';
 import { ROLE_API_ENDPOINTS } from '../constants/role-api-endpoints';
 import type { RoleCreateRequest } from '../models/role-create-request.model';
 import type { RoleDetailResponse } from '../models/role-detail-response.model';
+import type { RoleImpactResponse } from '../models/role-impact-response.model';
 import type { RoleResponse } from '../models/role-response.model';
 import type { RoleSearchRequest } from '../models/role-search-request.model';
 import type { RoleUpdateRequest } from '../models/role-update-request.model';
@@ -28,6 +29,14 @@ export class RoleAdminService extends BaseService {
   getDetailRole(code: string): Observable<ApiResponse<RoleDetailResponse>> {
     return this.get<ApiResponse<RoleDetailResponse>>(
       ROLE_API_ENDPOINTS.DETAIL(code),
+      ROLE_API_ENDPOINTS.ROOT,
+    );
+  }
+
+  // Kiểm tra số lượng tài khoản bị ảnh hưởng trước khi xóa mềm vai trò khớp GET /api/admin/roles/{code}/impact.
+  getRoleDeactivationImpact(code: string): Observable<ApiResponse<RoleImpactResponse>> {
+    return this.get<ApiResponse<RoleImpactResponse>>(
+      ROLE_API_ENDPOINTS.IMPACT(code),
       ROLE_API_ENDPOINTS.ROOT,
     );
   }

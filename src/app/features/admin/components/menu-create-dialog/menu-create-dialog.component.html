@@ -1,0 +1,118 @@
+<form
+  class="menu-create-form"
+  [formGroup]="form"
+  (ngSubmit)="submit()"
+  autocomplete="off"
+  novalidate
+>
+  <ss-section title="Thông tin cơ bản" [level]="2">
+    <div class="menu-create-grid">
+      <ss-input
+        id="menu-create-code"
+        name="code"
+        label="Mã menu"
+        placeholder="Nhập mã menu (vd: ADMIN_MENUS)"
+        formControlName="code"
+        [required]="true"
+        [maxlength]="50"
+        [trim]="true"
+        [noWhitespace]="true"
+        [showCount]="true"
+        [errorMessages]="codeErrors"
+      ></ss-input>
+
+      <ss-input
+        id="menu-create-name"
+        name="menuName"
+        label="Tên menu"
+        placeholder="Nhập tên hiển thị của menu"
+        formControlName="menuName"
+        [required]="true"
+        [maxlength]="150"
+        [trim]="true"
+        [showCount]="true"
+        [errorMessages]="menuNameErrors"
+      ></ss-input>
+
+      <ss-input
+        id="menu-create-parent-code"
+        name="parentCode"
+        label="Mã menu cha"
+        placeholder="Để trống nếu là menu gốc"
+        hint="Hệ thống hỗ trợ tối đa 3 cấp menu."
+        formControlName="parentCode"
+        [maxlength]="50"
+        [trim]="true"
+        [noWhitespace]="true"
+        [allowClear]="true"
+        [showCount]="true"
+        [errorMessages]="parentCodeErrors"
+      ></ss-input>
+
+      <ss-input-number
+        mode="number"
+        label="Thứ tự hiển thị"
+        placeholder="Nhập số nguyên >= 0"
+        formControlName="sortOrder"
+        [required]="true"
+        [allowNegative]="false"
+        [allowZero]="true"
+        [min]="0"
+        [max]="maxSortOrder"
+        [step]="1"
+        [precision]="0"
+        [commitOnInput]="true"
+        [errorMessages]="sortOrderErrors"
+      ></ss-input-number>
+    </div>
+  </ss-section>
+
+  <ss-section title="Hiển thị & điều hướng" [level]="2">
+    <div class="menu-create-grid">
+      <ss-input
+        id="menu-create-route-path"
+        name="routePath"
+        label="Đường dẫn (Route)"
+        placeholder="Ví dụ: /admin/menus"
+        formControlName="routePath"
+        [maxlength]="255"
+        [trim]="true"
+        [allowClear]="true"
+        [showCount]="true"
+        [errorMessages]="routePathErrors"
+      ></ss-input>
+
+      <div class="menu-icon-field">
+        <ss-select
+          label="Biểu tượng"
+          placeholder="Chọn biểu tượng menu"
+          formControlName="icon"
+          [options]="iconOptions"
+          [showSearch]="true"
+          [allowClear]="true"
+          [optionTemplate]="iconOptionTemplate"
+          [errorMessages]="iconErrors"
+        ></ss-select>
+
+        <div *ngIf="selectedIcon as iconType" class="menu-icon-preview">
+          <nz-icon [nzType]="iconType" nzTheme="outline" aria-hidden="true"></nz-icon>
+          <span class="menu-icon-preview__label">Xem trước:</span>
+          <code class="menu-icon-preview__code">{{ iconType }}</code>
+        </div>
+      </div>
+    </div>
+  </ss-section>
+
+  <ng-template #iconOptionTemplate let-option>
+    <span class="menu-icon-option">
+      <nz-icon
+        class="menu-icon-option__glyph"
+        [nzType]="option.value"
+        nzTheme="outline"
+        aria-hidden="true"
+      ></nz-icon>
+      <span class="menu-icon-option__name">{{ option.name }}</span>
+      <span class="menu-icon-option__code">{{ option.value }}</span>
+    </span>
+  </ng-template>
+</form>

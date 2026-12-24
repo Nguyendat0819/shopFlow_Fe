@@ -11,6 +11,7 @@ import {
   SsLoadingService,
   SsToastService,
   fromSpringPage,
+  ssFormatNumber,
   toPageRequest,
   toSortParams,
   type SsDtActionClick,
@@ -62,6 +63,7 @@ export class RolePageComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   private loadingDetail = false;
+  private loadingImpact = false;
   private deletingRole = false;
 
   @ViewChild(SsDataTableComponent)
@@ -199,7 +201,7 @@ export class RolePageComponent implements OnInit {
     } else if (event.action.key === ROLE_ROW_ACTION.EDIT) {
       this.openEditRoleDialog(event.row);
     } else if (event.action.key === ROLE_ROW_ACTION.DELETE) {
-      void this.confirmDeleteRole(event.row);
+      this.confirmDeleteRole(event.row);
     }
   }
 
@@ -208,7 +210,10 @@ export class RolePageComponent implements OnInit {
     this.toastService.show({
       severity: 'error',
       summary: 'Không thể tải danh sách vai trò',
-      detail: this.getErrorMessage(error, 'Không thể tải danh sách vai trò lúc này. Vui lòng thử lại.'),
+      detail: this.getErrorMessage(
+        error,
+        'Không thể tải danh sách vai trò lúc này. Vui lòng thử lại.',
+      ),
     });
   }
 
@@ -237,9 +242,7 @@ export class RolePageComponent implements OnInit {
             title: 'Chi tiết vai trò',
             width: ROLE_DIALOG_WIDTH,
             data: response.data,
-            buttons: [
-              { label: 'Đóng', action: 'close', color: 'neutral', variant: 'outline' },
-            ],
+            buttons: [{ label: 'Đóng', action: 'close', color: 'neutral', variant: 'outline' }],
           });
         },
         error: (error: unknown) => {
@@ -318,23 +321,69 @@ export class RolePageComponent implements OnInit {
       });
   }
 
-  // Mở hộp thoại xác nhận rồi gọi DELETE /api/admin/roles/{code} xóa mềm vai trò và tải lại bảng.
-  private async confirmDeleteRole(row: RoleResponse): Promise<void> {
+  // Gọi GET /api/admin/roles/{code}/impact kiểm tra tài khoản ảnh hưởng trước khi mở hộp thoại xác nhận xóa.
+  private confirmDeleteRole(row: RoleResponse): void {
     const code = (row.code ?? '').trim();
-    if (!code || this.deletingRole) {
+    if (!code || this.loadingImpact || this.deletingRole) {
       return;
     }
 
-    const displayName = (row.roleName ?? '').trim() || code;
-    const confirmed = await this.confirmService.confirm(
-      'Xác nhận xóa vai trò',
-      `Bạn có chắc chắn muốn xóa vai trò "${displayName}" (${code})? Vai trò sẽ ngừng hoạt động trong hệ thống.`,
-      {
-        type: 'danger',
-        okText: 'Xóa vai trò',
-        cancelText: 'Hủy',
-      },
-    );
+    this.loadingImpact = true;
+    this.loadingService.show('Đang kiểm tra mức độ ảnh hưởng...');
+
+    this.roleAdminService
+      .getRoleDeactivationImpact(code)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => {
+          this.loadingImpact = false;
+          this.loadingService.hide();
+        }),
+      )
+      .subscribe({
+        next: (response) => {
+          const impact = response.data;
+          const roleCode = impact?.roleCode?.trim() || code;
+          const displayName = impact?.roleName?.trim() || (row.roleName ?? '').trim() || roleCode;
+          const affectedAccountCount = Math.max(0, Number(impact?.affectedAccountCount ?? 0));
+
+          void this.promptAndDeleteRole(roleCode, displayName, affectedAccountCount);
+        },
+        error: (error: unknown) => {
+          this.toastService.show({
+            severity: 'error',
+            summary: 'Không thể kiểm tra mức độ ảnh hưởng',
+            detail: this.getErrorMessage(
+              error,
+              'Không thể kiểm tra mức độ ảnh hưởng của vai trò lúc này. Vui lòng thử lại.',
+            ),
+          });
+
+          // Vai trò đã bị xóa/vô hiệu hóa trước đó (404 / RL-001): nạp lại bảng để đồng bộ danh sách.
+          if (this.isRoleNotFoundError(error)) {
+            this.roleTable?.reload();
+          }
+        },
+      });
+  }
+
+  // Hiển thị xác nhận kèm số tài khoản ảnh hưởng rồi gọi DELETE /api/admin/roles/{code} xóa mềm vai trò.
+  private async promptAndDeleteRole(
+    code: string,
+    displayName: string,
+    affectedAccountCount: number,
+  ): Promise<void> {
+    const formattedCount = ssFormatNumber(affectedAccountCount);
+    const confirmContent =
+      affectedAccountCount > 0
+        ? `Vai trò "${displayName}" (${code}) hiện đang ảnh hưởng đến "${formattedCount} tài khoản". Khi xóa mềm, liên kết vẫn được giữ nguyên nhưng vai trò sẽ ngừng hoạt động trong hệ thống. Bạn có chắc chắn muốn tiếp tục xóa?`
+        : `Vai trò "${displayName}" (${code}) hiện không ảnh hưởng đến tài khoản nào ("0 tài khoản"). Bạn có chắc chắn muốn xóa vai trò này?`;
+
+    const confirmed = await this.confirmService.confirm('Xác nhận xóa vai trò', confirmContent, {
+      type: 'danger',
+      okText: 'Xóa vai trò',
+      cancelText: 'Hủy',
+    });
 
     if (!confirmed || this.deletingRole) {
       return;
@@ -366,10 +415,7 @@ export class RolePageComponent implements OnInit {
           this.toastService.show({
             severity: 'error',
             summary: 'Không thể xóa vai trò',
-            detail: this.getErrorMessage(
-              error,
-              'Không thể xóa vai trò lúc này. Vui lòng thử lại.',
-            ),
+            detail: this.getErrorMessage(error, 'Không thể xóa vai trò lúc này. Vui lòng thử lại.'),
           });
 
           // Vai trò đã bị xóa trước đó (404 / RL-001): nạp lại bảng để đồng bộ danh sách.

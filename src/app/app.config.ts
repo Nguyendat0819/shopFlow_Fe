@@ -51,17 +51,13 @@ import {
 import { AUTH_CONFIG } from '@platform/shared';
 import { SS_DEFAULT_ERROR_MESSAGES, SS_ERROR_MESSAGES } from '@platform/ui-kit';
 import { environment } from '@env/environment';
+import { MENU_ICON_DEFINITIONS } from './core/constants/menu-icons.constant';
 import { authInterceptor } from './core/http/auth.interceptor';
 import { routes } from './app.routes';
 
-export const appConfig: ApplicationConfig = {
-  providers: [
-    provideZoneChangeDetection({ eventCoalescing: true }),
-    provideRouter(routes, withComponentInputBinding()),
-    provideHttpClient(withInterceptors([authInterceptor])),
-    provideAnimationsAsync(),
-    provideNzI18n(vi_VN),
-    provideNzIcons([
+const REGISTERED_ICONS = Array.from(
+  new Map(
+    [
       CalendarOutline,
       CaretDownOutline,
       CaretUpOutline,
@@ -101,7 +97,19 @@ export const appConfig: ApplicationConfig = {
       SettingOutline,
       TeamOutline,
       UpOutline,
-    ]),
+      ...MENU_ICON_DEFINITIONS,
+    ].map((icon) => [`${icon.theme}:${icon.name}`, icon]),
+  ).values(),
+);
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideZoneChangeDetection({ eventCoalescing: true }),
+    provideRouter(routes, withComponentInputBinding()),
+    provideHttpClient(withInterceptors([authInterceptor])),
+    provideAnimationsAsync(),
+    provideNzI18n(vi_VN),
+    provideNzIcons(REGISTERED_ICONS),
     {
       provide: AUTH_CONFIG,
       useValue: environment.auth,
