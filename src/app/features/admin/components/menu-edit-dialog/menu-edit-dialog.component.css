@@ -1,0 +1,88 @@
+:host {
+  display: block;
+}
+
+/* Không đặt gap lên form chứa trực tiếp ss-section vì ss-section tự quản lý khoảng cách giữa các khối. */
+.menu-edit-form {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+}
+
+.menu-edit-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--space-md);
+  min-width: 0;
+}
+
+.menu-edit-grid > * {
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+.menu-parent-field,
+.menu-icon-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+
+.menu-field-hint {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-tertiary);
+}
+
+.menu-icon-preview {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+
+.menu-icon-preview nz-icon {
+  font-size: var(--font-size-md);
+  color: var(--color-primary);
+}
+
+.menu-icon-preview__code {
+  font-family: var(--font-family-mono, monospace);
+  color: var(--color-text-primary);
+}
+
+.menu-icon-option {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  width: 100%;
+  min-width: 0;
+}
+
+.menu-icon-option__glyph {
+  flex: 0 0 auto;
+  font-size: var(--font-size-md);
+  color: var(--color-primary);
+}
+
+.menu-icon-option__name {
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menu-icon-option__code {
+  flex: 0 0 auto;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-tertiary);
+}
+
+@media (max-width: 575.98px) {
+  .menu-edit-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -4,6 +4,7 @@
     [settings]="tableSettings"
     [fill]="true"
     (primaryClick)="onPrimaryButtonClick($event)"
+    (actionClick)="onRowAction($event)"
     (error)="onLoadError($event)"
   ></ss-data-table>
 

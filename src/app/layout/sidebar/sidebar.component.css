@@ -80,20 +80,23 @@
   border-inline-end: 0;
 }
 
-:host ::ng-deep .ant-menu-dark .ant-menu-item {
+:host ::ng-deep .ant-menu-dark .ant-menu-item,
+:host ::ng-deep .ant-menu-dark .ant-menu-submenu-title {
   width: calc(100% - 16px);
   margin: 4px 8px;
   border-radius: 8px;
   color: var(--sider-text);
 }
 
-:host ::ng-deep .ant-menu-dark .ant-menu-item .anticon {
+:host ::ng-deep .ant-menu-dark .ant-menu-item .anticon,
+:host ::ng-deep .ant-menu-dark .ant-menu-submenu-title .anticon {
   min-width: 20px;
   margin-right: 12px;
   font-size: 18px;
 }
 
-:host ::ng-deep .ant-menu-dark .ant-menu-item:hover {
+:host ::ng-deep .ant-menu-dark .ant-menu-item:hover,
+:host ::ng-deep .ant-menu-dark .ant-menu-submenu-title:hover {
   color: var(--color-on-primary);
   background: var(--sider-hover-bg);
 }

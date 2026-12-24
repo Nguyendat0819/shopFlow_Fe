@@ -9,6 +9,4 @@ export interface MenuResponse {
   sortOrder: number;
   menuStatus: MenuStatus;
   createdBy: string | null;
-  createdAt: string | null;
-  updatedAt: string | null;
 }

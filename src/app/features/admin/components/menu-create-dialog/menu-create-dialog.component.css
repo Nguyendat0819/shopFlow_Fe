@@ -23,11 +23,17 @@
   margin-bottom: 0;
 }
 
+.menu-parent-field,
 .menu-icon-field {
   display: flex;
   flex-direction: column;
   gap: var(--space-xs);
   min-width: 0;
+}
+
+.menu-field-hint {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-tertiary);
 }
 
 .menu-icon-preview {

@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, DestroyRef, ElementRef, inject } from '@angular/core';
+import { Component, DestroyRef, ElementRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
@@ -11,7 +11,17 @@ import {
   Validators,
 } from '@angular/forms';
 import { NzIconModule } from 'ng-zorro-antd/icon';
-import { Observable, tap } from 'rxjs';
+import {
+  Observable,
+  Subject,
+  catchError,
+  debounceTime,
+  distinctUntilChanged,
+  finalize,
+  of,
+  switchMap,
+  tap,
+} from 'rxjs';
 import { SAFE_TEXT_MESSAGE, reservedCodeValidator, safeTextValidator } from '@platform/shared';
 import {
   SsDialogRef,
@@ -24,8 +34,13 @@ import {
   SsSelectComponent,
   SsToastService,
   focusFirstInvalidFormControl,
+  type SsSelectOption,
 } from '@platform/ui-kit';
-import { MENU_ICON_OPTIONS, type MenuIconOption } from '@core/constants/menu-icons.constant';
+import {
+  MENU_ICON_OPTIONS,
+  isRegisteredMenuIcon,
+  type MenuIconOption,
+} from '@core/constants/menu-icons.constant';
 import type { ApiError } from '@core/models/api-error.model';
 import type { ApiResponse } from '@core/models/api-response.interface';
 import type { MenuCreateRequest } from '../../models/menu-create-request.model';
@@ -40,8 +55,16 @@ const MENU_ERROR_CODES = {
 } as const;
 
 const MAX_SORT_ORDER = 2147483647;
+const PARENT_MENU_PAGE_SIZE = 20;
 
 type MenuFormField = 'code' | 'parentCode' | 'menuName' | 'routePath' | 'icon' | 'sortOrder';
+
+interface ParentMenuOption extends SsSelectOption {
+  value: string;
+  label: string;
+  menuName: string;
+  icon: string | null;
+}
 
 // Chặn khoảng trắng nội bộ và ký tự phân tách URL (/ \ ? #) vì `code` là khóa định danh menu dùng trong path API.
 const menuCodeFormatValidator: ValidatorFn = (
@@ -112,16 +135,26 @@ const integerSortOrderValidator: ValidatorFn = (
   templateUrl: './menu-create-dialog.component.html',
   styleUrl: './menu-create-dialog.component.css',
 })
-export class MenuCreateDialogComponent extends SsFormDialogBase<
-  MenuResponse,
-  ApiResponse<MenuResponse>
-> {
+export class MenuCreateDialogComponent
+  extends SsFormDialogBase<MenuResponse, ApiResponse<MenuResponse>>
+  implements OnInit
+{
   private readonly menuAdminService = inject(MenuAdminService);
   private readonly hostRef = inject(ElementRef<HTMLElement>);
   private readonly destroyRef = inject(DestroyRef);
 
+  private readonly parentSearch$ = new Subject<string>();
+  private parentSearchKeyword = '';
+  private parentMenuPage = 0;
+  private hasMoreParentMenus = false;
+
   protected readonly maxSortOrder = MAX_SORT_ORDER;
   protected readonly iconOptions: MenuIconOption[] = MENU_ICON_OPTIONS;
+  protected readonly isRegisteredMenuIcon = isRegisteredMenuIcon;
+
+  protected parentMenuOptions: ParentMenuOption[] = [];
+  protected loadingParentMenus = false;
+  protected loadingMoreParentMenus = false;
 
   readonly form = new FormGroup({
     code: new FormControl('', {
@@ -138,8 +171,7 @@ export class MenuCreateDialogComponent extends SsFormDialogBase<
       nonNullable: true,
       validators: [Validators.required, Validators.maxLength(150), safeTextValidator()],
     }),
-    parentCode: new FormControl('', {
-      nonNullable: true,
+    parentCode: new FormControl<string | null>(null, {
       validators: [
         Validators.maxLength(50),
         menuCodeFormatValidator,
@@ -223,15 +255,79 @@ export class MenuCreateDialogComponent extends SsFormDialogBase<
     this.form.controls.code.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
-        if (this.form.controls.parentCode.value.trim()) {
+        if (this.form.controls.parentCode.value?.trim()) {
           this.form.controls.parentCode.updateValueAndValidity({ emitEvent: false });
         }
       });
   }
 
+  ngOnInit(): void {
+    // Nạp danh sách menu cha theo từ khóa tìm kiếm trên server, có debounce để tránh gọi dồn API.
+    this.parentSearch$
+      .pipe(
+        debounceTime(250),
+        distinctUntilChanged(),
+        switchMap((keyword) => {
+          this.parentSearchKeyword = keyword;
+          this.parentMenuPage = 0;
+          this.loadingParentMenus = true;
+          return this.fetchParentMenus(keyword, 0).pipe(
+            finalize(() => {
+              this.loadingParentMenus = false;
+            }),
+          );
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((page) => {
+        if (!page) {
+          return;
+        }
+        this.parentMenuOptions = this.mergeWithSelectedOption(page.options);
+        this.hasMoreParentMenus = page.hasMore;
+      });
+
+    // Tải sẵn trang đầu để mở dropdown là có ngay danh sách menu cha.
+    this.loadInitialParentMenus();
+  }
+
   protected get selectedIcon(): string | null {
     const value = this.form.controls.icon.value?.trim();
     return value || null;
+  }
+
+  // Phát từ khóa người dùng gõ trong dropdown để tìm menu cha từ backend.
+  protected onParentMenuSearch(keyword: string): void {
+    this.parentSearch$.next(keyword.trim());
+  }
+
+  // Nạp thêm trang kế tiếp khi người dùng cuộn cuối danh sách dropdown menu cha.
+  protected onParentMenuScrollToBottom(): void {
+    if (!this.hasMoreParentMenus || this.loadingParentMenus || this.loadingMoreParentMenus) {
+      return;
+    }
+
+    const nextPage = this.parentMenuPage + 1;
+    this.loadingMoreParentMenus = true;
+
+    this.fetchParentMenus(this.parentSearchKeyword, nextPage)
+      .pipe(
+        finalize(() => {
+          this.loadingMoreParentMenus = false;
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((page) => {
+        if (!page) {
+          return;
+        }
+        this.parentMenuPage = nextPage;
+        this.parentMenuOptions = this.dedupeParentOptions([
+          ...this.parentMenuOptions,
+          ...page.options,
+        ]);
+        this.hasMoreParentMenus = page.hasMore;
+      });
   }
 
   // Đánh dấu toàn bộ ô nhập đã chạm để hiển thị lỗi trước khi chặn submit.
@@ -245,7 +341,7 @@ export class MenuCreateDialogComponent extends SsFormDialogBase<
     const values = this.form.getRawValue();
     const request: MenuCreateRequest = {
       code: values.code.trim(),
-      parentCode: values.parentCode.trim() || null,
+      parentCode: values.parentCode?.trim() || null,
       menuName: values.menuName.trim(),
       routePath: values.routePath.trim() || null,
       icon: values.icon?.trim() || null,
@@ -277,6 +373,84 @@ export class MenuCreateDialogComponent extends SsFormDialogBase<
 
   protected override result(res: ApiResponse<MenuResponse>): MenuResponse {
     return res.data;
+  }
+
+  private loadInitialParentMenus(): void {
+    this.loadingParentMenus = true;
+    this.fetchParentMenus('', 0)
+      .pipe(
+        finalize(() => {
+          this.loadingParentMenus = false;
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((page) => {
+        if (!page) {
+          return;
+        }
+        this.parentMenuPage = 0;
+        this.parentMenuOptions = page.options;
+        this.hasMoreParentMenus = page.hasMore;
+      });
+  }
+
+  private fetchParentMenus(
+    keyword: string,
+    page: number,
+  ): Observable<{ options: ParentMenuOption[]; hasMore: boolean } | null> {
+    return this.menuAdminService
+      .searchMenus({
+        page,
+        size: PARENT_MENU_PAGE_SIZE,
+        menuName: keyword || undefined,
+      })
+      .pipe(
+        switchMap((response) => {
+          const data = response.data;
+          const items = data?.content ?? [];
+          const options = items.map((menu) => this.toParentMenuOption(menu));
+          const hasMore =
+            typeof data?.last === 'boolean'
+              ? !data.last
+              : items.length >= PARENT_MENU_PAGE_SIZE;
+          return of({ options, hasMore });
+        }),
+        catchError(() => of(null)),
+      );
+  }
+
+  private toParentMenuOption(menu: MenuResponse): ParentMenuOption {
+    const code = menu.code.trim();
+    const menuName = menu.menuName.trim();
+    return {
+      value: code,
+      menuName,
+      icon: menu.icon?.trim() || null,
+      label: `${menuName} (${code})`,
+    };
+  }
+
+  // Giữ lại option đang được chọn khi kết quả tìm kiếm mới không chứa option đó để ô select không mất nhãn.
+  private mergeWithSelectedOption(incoming: ParentMenuOption[]): ParentMenuOption[] {
+    const selectedCode = this.form.controls.parentCode.value?.trim();
+    if (!selectedCode || incoming.some((item) => item.value === selectedCode)) {
+      return incoming;
+    }
+
+    const existing = this.parentMenuOptions.find((item) => item.value === selectedCode);
+    return existing ? [existing, ...incoming] : incoming;
+  }
+
+  private dedupeParentOptions(options: ParentMenuOption[]): ParentMenuOption[] {
+    const seen = new Set<string>();
+    const result: ParentMenuOption[] = [];
+    for (const item of options) {
+      if (!seen.has(item.value)) {
+        seen.add(item.value);
+        result.push(item);
+      }
+    }
+    return result;
   }
 
   // Gắn lỗi theo từng ô nhập từ ApiError (400 fieldErrors hoặc MN-002..MN-005) để người dùng sửa trực tiếp.

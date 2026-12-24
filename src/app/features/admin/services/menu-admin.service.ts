@@ -7,6 +7,8 @@ import { MENU_API_ENDPOINTS } from '../constants/menu-api-endpoints';
 import type { MenuCreateRequest } from '../models/menu-create-request.model';
 import type { MenuResponse } from '../models/menu-response.model';
 import type { MenuSearchRequest } from '../models/menu-search-request.model';
+import type { MenuStatusRequest } from '../models/menu-status-request.model';
+import type { MenuUpdateRequest } from '../models/menu-update-request.model';
 
 @Injectable({ providedIn: 'root' })
 export class MenuAdminService extends BaseService {
@@ -27,6 +29,35 @@ export class MenuAdminService extends BaseService {
     return this.post<ApiResponse<MenuResponse>>(
       MENU_API_ENDPOINTS.CREATE,
       request,
+      MENU_API_ENDPOINTS.ROOT,
+    );
+  }
+
+  // Cập nhật menu theo hợp đồng PUT /api/admin/menus/{menuCode} của backend.
+  updateMenu(menuCode: string, request: MenuUpdateRequest): Observable<ApiResponse<MenuResponse>> {
+    return this.put<ApiResponse<MenuResponse>>(
+      MENU_API_ENDPOINTS.UPDATE(menuCode),
+      request,
+      MENU_API_ENDPOINTS.ROOT,
+    );
+  }
+
+  // Cập nhật trạng thái menu theo hợp đồng PATCH /api/admin/menus/{menuCode}/status của backend.
+  updateMenuStatus(
+    menuCode: string,
+    request: MenuStatusRequest,
+  ): Observable<ApiResponse<MenuResponse>> {
+    return this.patch<ApiResponse<MenuResponse>>(
+      MENU_API_ENDPOINTS.UPDATE_STATUS(menuCode),
+      request,
+      MENU_API_ENDPOINTS.ROOT,
+    );
+  }
+
+  // Xóa mềm menu theo hợp đồng DELETE /api/admin/menus/{menuCode} của backend.
+  deleteMenu(menuCode: string): Observable<ApiResponse<MenuResponse>> {
+    return this.delete<ApiResponse<MenuResponse>>(
+      MENU_API_ENDPOINTS.DELETE(menuCode),
       MENU_API_ENDPOINTS.ROOT,
     );
   }

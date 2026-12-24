@@ -1,0 +1,137 @@
+<form
+  class="menu-edit-form"
+  [formGroup]="form"
+  (ngSubmit)="submit()"
+  autocomplete="off"
+  novalidate
+>
+  <ss-section title="Thông tin cơ bản" [level]="2">
+    <div class="menu-edit-grid">
+      <ss-input
+        id="menu-edit-code"
+        name="code"
+        label="Mã menu"
+        formControlName="code"
+        [viewMode]="true"
+        hint="Mã menu không thể thay đổi sau khi tạo."
+      ></ss-input>
+
+      <ss-input
+        id="menu-edit-name"
+        name="menuName"
+        label="Tên menu"
+        placeholder="Nhập tên hiển thị của menu"
+        formControlName="menuName"
+        [required]="true"
+        [maxlength]="150"
+        [trim]="true"
+        [showCount]="true"
+        [errorMessages]="menuNameErrors"
+      ></ss-input>
+
+      <div class="menu-parent-field">
+        <ss-select
+          label="Menu cha"
+          placeholder="Chọn menu cha (để trống nếu là menu gốc)"
+          formControlName="parentCode"
+          [options]="parentMenuOptions"
+          [showSearch]="true"
+          [serverSearch]="true"
+          [allowClear]="true"
+          [loading]="loadingParentMenus"
+          [loadingMore]="loadingMoreParentMenus"
+          [optionTemplate]="parentMenuOptionTemplate"
+          [errorMessages]="parentCodeErrors"
+          (search)="onParentMenuSearch($event)"
+          (scrollToBottom)="onParentMenuScrollToBottom()"
+        ></ss-select>
+        <span class="menu-field-hint">Tìm theo tên menu. Hệ thống hỗ trợ tối đa 3 cấp.</span>
+      </div>
+
+      <ss-input-number
+        mode="number"
+        label="Thứ tự hiển thị"
+        placeholder="Nhập số nguyên >= 0"
+        formControlName="sortOrder"
+        [required]="true"
+        [allowNegative]="false"
+        [allowZero]="true"
+        [min]="0"
+        [max]="maxSortOrder"
+        [step]="1"
+        [precision]="0"
+        [commitOnInput]="true"
+        [errorMessages]="sortOrderErrors"
+      ></ss-input-number>
+    </div>
+  </ss-section>
+
+  <ss-section title="Hiển thị & điều hướng" [level]="2">
+    <div class="menu-edit-grid">
+      <ss-input
+        id="menu-edit-route-path"
+        name="routePath"
+        label="Đường dẫn (Route)"
+        placeholder="Ví dụ: /admin/menus"
+        formControlName="routePath"
+        [maxlength]="255"
+        [trim]="true"
+        [allowClear]="true"
+        [showCount]="true"
+        [errorMessages]="routePathErrors"
+      ></ss-input>
+
+      <div class="menu-icon-field">
+        <ss-select
+          label="Biểu tượng"
+          placeholder="Chọn biểu tượng menu"
+          formControlName="icon"
+          [options]="iconOptions"
+          [showSearch]="true"
+          [allowClear]="true"
+          [optionTemplate]="iconOptionTemplate"
+          [errorMessages]="iconErrors"
+        ></ss-select>
+
+        <div *ngIf="selectedIcon as iconType" class="menu-icon-preview">
+          <nz-icon
+            *ngIf="isRegisteredMenuIcon(iconType)"
+            [nzType]="iconType"
+            nzTheme="outline"
+            aria-hidden="true"
+          ></nz-icon>
+          <span class="menu-icon-preview__label">Xem trước:</span>
+          <code class="menu-icon-preview__code">{{ iconType }}</code>
+        </div>
+      </div>
+    </div>
+  </ss-section>
+
+  <ng-template #parentMenuOptionTemplate let-option>
+    <span class="menu-icon-option">
+      <nz-icon
+        *ngIf="isRegisteredMenuIcon(option.icon)"
+        class="menu-icon-option__glyph"
+        [nzType]="option.icon"
+        nzTheme="outline"
+        aria-hidden="true"
+      ></nz-icon>
+      <span class="menu-icon-option__name">{{ option.menuName }}</span>
+      <span class="menu-icon-option__code">{{ option.value }}</span>
+    </span>
+  </ng-template>
+
+  <ng-template #iconOptionTemplate let-option>
+    <span class="menu-icon-option">
+      <nz-icon
+        *ngIf="isRegisteredMenuIcon(option.value)"
+        class="menu-icon-option__glyph"
+        [nzType]="option.value"
+        nzTheme="outline"
+        aria-hidden="true"
+      ></nz-icon>
+      <span class="menu-icon-option__name">{{ option.name }}</span>
+      <span class="menu-icon-option__code">{{ option.value }}</span>
+    </span>
+  </ng-template>
+</form>

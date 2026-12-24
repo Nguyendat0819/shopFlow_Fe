@@ -11,6 +11,7 @@
     <app-sidebar
       [collapsed]="isMobile ? false : collapsed"
       [mobile]="isMobile"
+      [menuItems]="coreMenuService.menus()"
       (toggleCollapsed)="toggleSidebar()"
       (logoutRequested)="logout()"
     ></app-sidebar>

@@ -6,6 +6,8 @@ import { NzAvatarModule } from 'ng-zorro-antd/avatar';
 import { NzDropDownModule } from 'ng-zorro-antd/dropdown';
 import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzMenuModule } from 'ng-zorro-antd/menu';
+import { isRegisteredMenuIcon } from '@core/constants/menu-icons.constant';
+import type { MenuTreeNode } from '@core/menu/menu.model';
 
 @Component({
   selector: 'app-sidebar',
@@ -26,6 +28,7 @@ export class SidebarComponent {
 
   @Input() collapsed = false;
   @Input() mobile = false;
+  @Input() menuItems: readonly MenuTreeNode[] = [];
   @Output() readonly toggleCollapsed = new EventEmitter<void>();
   // Để layout xử lý kết thúc phiên và điều hướng thay vì để sidebar nắm logic xác thực.
   @Output() readonly logoutRequested = new EventEmitter<void>();
@@ -39,5 +42,17 @@ export class SidebarComponent {
   // Dùng chữ cái đầu để avatar vẫn có nội dung khi hồ sơ thiếu tên hợp lệ.
   get userInitial(): string {
     return this.userName.trim().charAt(0).toLocaleUpperCase() || 'U';
+  }
+
+  // Chỉ render icon đã đăng ký trong app.config.ts; các mã lạ fallback về icon menu mặc định.
+  protected resolveIcon(icon: string | null | undefined): string {
+    if (isRegisteredMenuIcon(icon)) {
+      return icon.trim();
+    }
+    return 'menu';
+  }
+
+  protected trackByCode(_index: number, item: MenuTreeNode): string {
+    return item.code;
   }
 }

@@ -34,20 +34,24 @@
         [errorMessages]="menuNameErrors"
       ></ss-input>
 
-      <ss-input
-        id="menu-create-parent-code"
-        name="parentCode"
-        label="Mã menu cha"
-        placeholder="Để trống nếu là menu gốc"
-        hint="Hệ thống hỗ trợ tối đa 3 cấp menu."
-        formControlName="parentCode"
-        [maxlength]="50"
-        [trim]="true"
-        [noWhitespace]="true"
-        [allowClear]="true"
-        [showCount]="true"
-        [errorMessages]="parentCodeErrors"
-      ></ss-input>
+      <div class="menu-parent-field">
+        <ss-select
+          label="Menu cha"
+          placeholder="Chọn menu cha (để trống nếu là menu gốc)"
+          formControlName="parentCode"
+          [options]="parentMenuOptions"
+          [showSearch]="true"
+          [serverSearch]="true"
+          [allowClear]="true"
+          [loading]="loadingParentMenus"
+          [loadingMore]="loadingMoreParentMenus"
+          [optionTemplate]="parentMenuOptionTemplate"
+          [errorMessages]="parentCodeErrors"
+          (search)="onParentMenuSearch($event)"
+          (scrollToBottom)="onParentMenuScrollToBottom()"
+        ></ss-select>
+        <span class="menu-field-hint">Tìm theo tên menu. Hệ thống hỗ trợ tối đa 3 cấp.</span>
+      </div>
 
       <ss-input-number
         mode="number"
@@ -102,6 +106,20 @@
       </div>
     </div>
   </ss-section>
+
+  <ng-template #parentMenuOptionTemplate let-option>
+    <span class="menu-icon-option">
+      <nz-icon
+        *ngIf="isRegisteredMenuIcon(option.icon)"
+        class="menu-icon-option__glyph"
+        [nzType]="option.icon"
+        nzTheme="outline"
+        aria-hidden="true"
+      ></nz-icon>
+      <span class="menu-icon-option__name">{{ option.menuName }}</span>
+      <span class="menu-icon-option__code">{{ option.value }}</span>
+    </span>
+  </ng-template>
 
   <ng-template #iconOptionTemplate let-option>
     <span class="menu-icon-option">

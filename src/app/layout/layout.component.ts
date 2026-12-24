@@ -5,6 +5,7 @@ import { AuthService } from '@platform/shared';
 import { Subscription, filter } from 'rxjs';
 import { SharedModule } from '@shared';
 import { AUTH_LOGIN_ROUTE } from '../core/constants/auth.constants';
+import { CoreMenuService } from '../core/menu/menu.service';
 import {
   MOBILE_BREAKPOINT_QUERY,
   SIDEBAR_COLLAPSED_WIDTH,
@@ -22,6 +23,7 @@ import { SidebarComponent } from './sidebar/sidebar.component';
 })
 export class LayoutComponent implements OnInit, OnDestroy {
   private readonly authService = inject(AuthService);
+  protected readonly coreMenuService = inject(CoreMenuService);
   protected readonly sidebarWidth = SIDEBAR_WIDTH;
   protected readonly sidebarCollapsedWidth = SIDEBAR_COLLAPSED_WIDTH;
   collapsed = false;
@@ -47,6 +49,9 @@ export class LayoutComponent implements OnInit, OnDestroy {
     this.routerSubscription = this.router.events
       .pipe(filter((event) => event instanceof NavigationEnd))
       .subscribe(() => (this.mobileOpen = false));
+
+    // Bước 3: Nạp danh mục menu đang hoạt động để đồng bộ thanh điều hướng bên trái.
+    this.coreMenuService.refresh();
   }
 
   // Dọn listener và subscription khi layout bị hủy.
@@ -75,7 +80,8 @@ export class LayoutComponent implements OnInit, OnDestroy {
 
   // Kết thúc phiên hiện tại và chuyển về màn hình đăng nhập.
   logout(): void {
-    // Bước 1: Nếu có refresh token, gửi nó tới endpoint logout; đồng thời xóa phiên client.
+    // Bước 1: Nếu có refresh token, gửi nó tới endpoint logout; đồng thời xóa phiên client và reset menu.
+    this.coreMenuService.reset();
     this.authService.logout();
 
     // Bước 2: Mở đúng chế độ đăng nhập để người dùng bắt đầu phiên mới.
