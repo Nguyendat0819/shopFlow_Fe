@@ -1,135 +1,63 @@
 <div class="sidebar" [class.collapsed]="collapsed">
   <a class="brand" routerLink="/" title="ShopFlow">
     <span class="brand-logo" aria-hidden="true">S</span>
-    <span class="brand-text" *ngIf="!collapsed">
-      <strong class="brand-title">ShopFlow</strong>
-      <small class="brand-caption">Cửa hàng trực tuyến</small>
-    </span>
+    <div class="brand-text" *ngIf="!collapsed">
+      <div class="brand-title">ShopFlow</div>
+      <div class="brand-version">Cửa hàng trực tuyến</div>
+    </div>
+    <span class="brand-status" aria-hidden="true"></span>
   </a>
+
+  <div class="menu-error" *ngIf="menuService.loadFailed()">
+    <nz-icon nzType="exclamation-circle" nzTheme="outline"></nz-icon>
+    <span *ngIf="!collapsed">Không tải được menu. Tải lại trang để thử lại.</span>
+  </div>
 
   <nav class="sidebar-menu" aria-label="Điều hướng chính">
     <ul nz-menu nzTheme="dark" nzMode="inline" [nzInlineCollapsed]="collapsed">
-      <ng-container *ngFor="let item of menuItems; trackBy: trackByCode">
-        <!-- Cấp 1 có menu con -->
-        <li
-          *ngIf="item.children.length > 0; else level1Leaf"
-          nz-submenu
-          [nzTitle]="item.menuName"
-          [nzIcon]="resolveIcon(item.icon)"
-        >
-          <ul>
-            <ng-container *ngFor="let child of item.children; trackBy: trackByCode">
-              <!-- Cấp 2 có menu con -->
-              <li
-                *ngIf="child.children.length > 0; else level2Leaf"
-                nz-submenu
-                [nzTitle]="child.menuName"
-                [nzIcon]="resolveIcon(child.icon)"
-              >
-                <ul>
-                  <!-- Cấp 3 (tối đa theo MAX_MENU_DEPTH = 3 của backend) -->
-                  <li
-                    *ngFor="let grandChild of child.children; trackBy: trackByCode"
-                    nz-menu-item
-                    [nzMatchRouter]="!!grandChild.routePath && grandChild.routePath !== '/'"
-                    [nzMatchRouterExact]="grandChild.routePath === '/'"
-                    [title]="grandChild.menuName"
-                  >
-                    <a
-                      *ngIf="grandChild.routePath; else level3Static"
-                      class="menu-link"
-                      [routerLink]="grandChild.routePath"
-                    >
-                      <nz-icon
-                        [nzType]="resolveIcon(grandChild.icon)"
-                        nzTheme="outline"
-                        aria-hidden="true"
-                      ></nz-icon>
-                      <span>{{ grandChild.menuName }}</span>
-                    </a>
-                    <ng-template #level3Static>
-                      <div class="menu-link">
-                        <nz-icon
-                          [nzType]="resolveIcon(grandChild.icon)"
-                          nzTheme="outline"
-                          aria-hidden="true"
-                        ></nz-icon>
-                        <span>{{ grandChild.menuName }}</span>
-                      </div>
-                    </ng-template>
-                  </li>
-                </ul>
-              </li>
-
-              <!-- Cấp 2 lá -->
-              <ng-template #level2Leaf>
-                <li
-                  nz-menu-item
-                  [nzMatchRouter]="!!child.routePath && child.routePath !== '/'"
-                  [nzMatchRouterExact]="child.routePath === '/'"
-                  [title]="child.menuName"
-                >
-                  <a
-                    *ngIf="child.routePath; else level2Static"
-                    class="menu-link"
-                    [routerLink]="child.routePath"
-                  >
-                    <nz-icon
-                      [nzType]="resolveIcon(child.icon)"
-                      nzTheme="outline"
-                      aria-hidden="true"
-                    ></nz-icon>
-                    <span>{{ child.menuName }}</span>
-                  </a>
-                  <ng-template #level2Static>
-                    <div class="menu-link">
-                      <nz-icon
-                        [nzType]="resolveIcon(child.icon)"
-                        nzTheme="outline"
-                        aria-hidden="true"
-                      ></nz-icon>
-                      <span>{{ child.menuName }}</span>
-                    </div>
-                  </ng-template>
-                </li>
-              </ng-template>
-            </ng-container>
-          </ul>
-        </li>
-
-        <!-- Cấp 1 lá -->
-        <ng-template #level1Leaf>
+      <ng-container
+        *ngTemplateOutlet="menuNodes; context: { $implicit: visibleMenu(), level: 1 }"
+      ></ng-container>
+      <ng-template #menuNodes let-items let-level="level">
+        <ng-container *ngFor="let item of items; trackBy: trackByMenuCode">
           <li
-            nz-menu-item
-            [nzMatchRouter]="!!item.routePath && item.routePath !== '/'"
-            [nzMatchRouterExact]="item.routePath === '/'"
-            [title]="item.menuName"
+            *ngIf="item.children.length"
+            nz-submenu
+            appSubmenuContext
+            #submenuContext="appSubmenuContext"
+            [nzTitle]="nodeTitle"
+            [nzOpen]="!!openMap[item.code]"
+            [nzPaddingLeft]="collapsed ? null : level * 24"
+            (nzOpenChange)="onOpenChange(item.code, $event)"
           >
-            <a
-              *ngIf="item.routePath; else level1Static"
-              class="menu-link"
-              [routerLink]="item.routePath"
-            >
-              <nz-icon
-                [nzType]="resolveIcon(item.icon)"
-                nzTheme="outline"
-                aria-hidden="true"
-              ></nz-icon>
-              <span *ngIf="!collapsed">{{ item.menuName }}</span>
-            </a>
-            <ng-template #level1Static>
-              <div class="menu-link">
-                <nz-icon
-                  [nzType]="resolveIcon(item.icon)"
-                  nzTheme="outline"
-                  aria-hidden="true"
-                ></nz-icon>
-                <span *ngIf="!collapsed">{{ item.menuName }}</span>
-              </div>
+            <ng-template #nodeTitle>
+              <nz-icon [nzType]="resolveIcon(item.icon)" nzTheme="outline"></nz-icon>
+              <span>{{ item.menuName }}</span>
             </ng-template>
+
+            <ul>
+              <ng-container
+                *ngTemplateOutlet="
+                  menuNodes;
+                  context: { $implicit: item.children, level: level + 1 };
+                  injector: submenuContext.injector
+                "
+              ></ng-container>
+            </ul>
           </li>
-        </ng-template>
-      </ng-container>
+
+          <li
+            *ngIf="!item.children.length"
+            nz-menu-item
+            [nzSelected]="item.code === activeCode"
+            [nzPaddingLeft]="collapsed ? null : level * 24"
+            [routerLink]="item.routePath ?? null"
+          >
+            <nz-icon [nzType]="resolveIcon(item.icon)" nzTheme="outline"></nz-icon>
+            <span>{{ item.menuName }}</span>
+          </li>
+        </ng-container>
+      </ng-template>
     </ul>
   </nav>
 
@@ -138,36 +66,37 @@
       type="button"
       class="collapse-row"
       [attr.aria-label]="mobile ? 'Đóng menu' : collapsed ? 'Mở rộng menu' : 'Thu gọn menu'"
-      [title]="mobile ? 'Đóng menu' : collapsed ? 'Mở rộng menu' : 'Thu gọn menu'"
       (click)="toggleCollapsed.emit()"
     >
-      <nz-icon [nzType]="collapsed ? 'right-circle' : 'left-circle'" aria-hidden="true"></nz-icon>
-      <span *ngIf="!collapsed">{{ mobile ? 'Đóng menu' : 'Thu gọn menu' }}</span>
+      <nz-icon
+        class="collapse-icon"
+        [nzType]="collapsed ? 'right-circle' : 'left-circle'"
+      ></nz-icon>
+      <span class="collapse-text" *ngIf="!collapsed">
+        {{ mobile ? 'Đóng menu' : 'Thu gọn menu' }}
+      </span>
     </button>
 
-    <button
-      type="button"
+    <div
       class="profile"
       nz-dropdown
       [nzDropdownMenu]="profileMenu"
       nzTrigger="click"
       nzPlacement="topRight"
       [title]="userName"
-      aria-label="Mở menu hồ sơ người dùng"
-      aria-haspopup="menu"
     >
-      <nz-avatar [nzText]="userInitial" [nzSize]="32" aria-hidden="true"></nz-avatar>
-      <span class="profile-text" *ngIf="!collapsed">
-        <strong class="profile-name">{{ userName }}</strong>
-        <small class="profile-role">{{ authService.currentUser()?.email || 'Tài khoản của tôi' }}</small>
-      </span>
-      <nz-icon *ngIf="!collapsed" class="profile-caret" nzType="up" aria-hidden="true"></nz-icon>
-    </button>
+      <nz-avatar [nzText]="userInitial" [nzSize]="32"></nz-avatar>
+      <div class="profile-text" *ngIf="!collapsed">
+        <div class="profile-name">{{ userName }}</div>
+        <div class="profile-role" *ngIf="userRole">{{ userRole }}</div>
+      </div>
+      <nz-icon *ngIf="!collapsed" class="profile-caret" nzType="up"></nz-icon>
+    </div>
 
     <nz-dropdown-menu #profileMenu="nzDropdownMenu">
       <ul nz-menu>
         <li nz-menu-item (click)="logoutRequested.emit()">
-          <nz-icon nzType="logout" nzTheme="outline" aria-hidden="true"></nz-icon>
+          <nz-icon nzType="logout" nzTheme="outline"></nz-icon>
           <span>Đăng xuất</span>
         </li>
       </ul>

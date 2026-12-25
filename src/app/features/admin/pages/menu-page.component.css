@@ -1,4 +1,4 @@
-/* Để linkFillChain của ss-data-table tự nối chuỗi chiều cao từ .app-content,
+/* Để linkFillChain của ss-tree-table tự nối chuỗi chiều cao từ .app-content,
    tránh xung đột height: 100% gây thanh cuộn dọc kép; min-width: 0 chặn tràn ngang trong flex. */
 :host {
   display: flex;
@@ -13,27 +13,6 @@
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-}
-
-.menu-icon-cell {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-xs);
-}
-
-.menu-icon-cell__glyph {
-  font-size: var(--font-size-md);
-  color: var(--color-primary);
-}
-
-.menu-filter-fields {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-md);
-}
-
-.menu-filter-fields > * {
-  margin-bottom: 0;
 }
 
 @media (max-width: 767.98px) {

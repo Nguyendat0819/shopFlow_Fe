@@ -5,56 +5,80 @@
 
 .sidebar {
   display: flex;
-  height: 100%;
   flex-direction: column;
+  height: 100%;
   background: var(--sider-bg);
 }
 
+/* ============ Brand ============ */
 .brand {
-  display: flex;
-  min-height: 80px;
+  position: relative;
   flex: 0 0 auto;
+  display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 20px 24px;
+  gap: 16px;
+  min-height: 80px;
+  padding: 24px;
   color: var(--color-on-primary);
 }
 
 .brand-logo {
   display: grid;
-  width: 32px;
-  height: 32px;
-  flex: 0 0 32px;
   place-items: center;
-  border-radius: 9px;
-  color: var(--color-on-primary);
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  border-radius: 8px;
   background: var(--color-primary);
-  font-size: 18px;
-  font-weight: 750;
+  color: var(--color-on-primary);
+  font-size: 16px;
+  font-weight: 700;
 }
 
 .brand-text {
   display: flex;
-  min-width: 0;
   flex-direction: column;
-  gap: 3px;
-  line-height: 1.2;
+  line-height: 1.25;
+  overflow: hidden;
 }
 
 .brand-title {
-  overflow: hidden;
-  font-size: 15px;
+  color: var(--color-on-primary);
   font-weight: 700;
+  font-size: 16px;
+  white-space: nowrap;
+  overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
-.brand-caption {
+.brand-version {
   color: var(--sider-label);
-  font-size: 10px;
+  font-size: 12px;
   white-space: nowrap;
 }
 
+.brand-status {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--sider-status, var(--color-success));
+  margin-left: auto;
+  flex: 0 0 8px;
+}
+
+/* ============ Dải báo menu tải lỗi ============ */
+.menu-error {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  padding: var(--space-sm) var(--space-md);
+  color: var(--color-warning);
+  font-size: var(--font-size-sm);
+  text-align: center;
+}
+
+/* ============ Menu (vùng cuộn) ============ */
 .sidebar-menu {
   flex: 1 1 auto;
   overflow-x: hidden;
@@ -66,10 +90,11 @@
 }
 
 .sidebar-menu::-webkit-scrollbar-thumb {
-  border-radius: 3px;
   background: var(--sider-hover-bg);
+  border-radius: 3px;
 }
 
+/* nz-menu dark mặc định nền #001529 -> ép trong suốt để lộ nền sider */
 :host ::ng-deep .ant-menu.ant-menu-dark,
 :host ::ng-deep .ant-menu-dark .ant-menu-sub,
 :host ::ng-deep .ant-menu-dark .ant-menu-inline {
@@ -77,22 +102,85 @@
 }
 
 :host ::ng-deep .ant-menu-dark {
-  border-inline-end: 0;
+  border-inline-end: none;
 }
 
 :host ::ng-deep .ant-menu-dark .ant-menu-item,
 :host ::ng-deep .ant-menu-dark .ant-menu-submenu-title {
-  width: calc(100% - 16px);
-  margin: 4px 8px;
-  border-radius: 8px;
   color: var(--sider-text);
 }
 
+/* Icon: cố định bề rộng + khoảng cách đồng nhất -> nhãn các mục thẳng cột */
 :host ::ng-deep .ant-menu-dark .ant-menu-item .anticon,
 :host ::ng-deep .ant-menu-dark .ant-menu-submenu-title .anticon {
   min-width: 20px;
+  font-size: 20px;
   margin-right: 12px;
-  font-size: 18px;
+  vertical-align: -0.18em;
+}
+
+/* Bo góc pill CHỈ khi menu đang mở rộng — thu gọn để ng-zorro tự canh giữa icon */
+:host ::ng-deep .ant-menu-dark:not(.ant-menu-inline-collapsed) .ant-menu-item,
+:host ::ng-deep .ant-menu-dark:not(.ant-menu-inline-collapsed) .ant-menu-submenu-title {
+  border-radius: 8px;
+  margin-inline: 8px;
+  width: calc(100% - 16px);
+}
+
+/* Thu gọn: reset margin icon để ng-zorro canh giữa chính xác (chỉ còn icon) */
+:host ::ng-deep .ant-menu-inline-collapsed .ant-menu-item .anticon,
+:host ::ng-deep .ant-menu-inline-collapsed .ant-menu-submenu-title .anticon {
+  margin-right: 0;
+}
+
+/* Nhãn dài -> TỰ XUỐNG DÒNG thay vì "...", và chữ dòng 2 canh theo CỘT CHỮ */
+:host ::ng-deep .ant-menu-dark:not(.ant-menu-inline-collapsed) .ant-menu-item,
+:host ::ng-deep .ant-menu-dark:not(.ant-menu-inline-collapsed) .ant-menu-submenu-title {
+  display: flex;
+  align-items: center;
+  height: auto;
+  min-height: 48px;
+  line-height: 1.35;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  white-space: normal;
+}
+
+:host ::ng-deep .ant-menu-dark:not(.ant-menu-inline-collapsed) .ant-menu-title-content {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.35;
+  display: flex;
+  align-items: flex-start;
+}
+
+:host ::ng-deep .ant-menu-dark:not(.ant-menu-inline-collapsed) .ant-menu-title-content > span {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+:host
+  ::ng-deep
+  .ant-menu-dark:not(.ant-menu-inline-collapsed)
+  .ant-menu-submenu-title
+  > span:not(.anticon):not(.ant-menu-submenu-arrow),
+:host
+  ::ng-deep
+  .ant-menu-dark:not(.ant-menu-inline-collapsed)
+  .ant-menu-item
+  > span:not(.anticon) {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+:host ::ng-deep .ant-menu-dark:not(.ant-menu-inline-collapsed) .ant-menu-item .anticon,
+:host ::ng-deep .ant-menu-dark:not(.ant-menu-inline-collapsed) .ant-menu-submenu-title .anticon {
+  flex: 0 0 auto;
+  vertical-align: initial;
 }
 
 :host ::ng-deep .ant-menu-dark .ant-menu-item:hover,
@@ -103,40 +191,34 @@
 
 :host ::ng-deep .ant-menu-dark .ant-menu-item-selected {
   color: var(--color-on-primary);
-  background: var(--sider-active-bg);
+  background: var(--sider-active-bg) !important;
 }
 
-.menu-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  color: inherit;
-}
-
+/* ============ Footer: thu gọn + hồ sơ ============ */
 .sidebar-footer {
   flex: 0 0 auto;
-  padding: 8px 0;
+  padding: 0;
 }
 
 .collapse-row {
   display: flex;
-  width: 100%;
-  min-height: 48px;
   align-items: center;
-  gap: 14px;
-  padding: 12px 24px;
-  border: 0;
-  color: var(--sider-label);
+  gap: 16px;
+  width: 100%;
+  height: 56px;
+  padding: 16px 32px;
+  border: none;
   background: transparent;
-  cursor: pointer;
+  color: var(--sider-label);
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
   text-align: left;
+  cursor: pointer;
 }
 
 .collapse-row:hover {
-  color: var(--color-on-primary);
   background: var(--sider-hover-bg);
+  color: var(--color-on-primary);
 }
 
 .collapse-row:focus-visible {
@@ -144,78 +226,66 @@
   outline-offset: -2px;
 }
 
+.collapse-icon {
+  flex: 0 0 16px;
+  font-size: 16px;
+}
+
 .profile {
-  display: flex;
-  width: 100%;
-  min-height: 64px;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 20px;
-  border: 0;
-  color: var(--sider-text);
   background: var(--sider-profile-bg);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px;
   cursor: pointer;
-  font: inherit;
-  text-align: left;
 }
 
 .profile:hover {
   background: var(--sider-hover-bg);
 }
 
-.profile:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: -2px;
-}
-
 .profile-text {
   display: flex;
-  min-width: 0;
-  flex: 1 1 auto;
+  flex: 1;
   flex-direction: column;
-  gap: 3px;
-}
-
-.profile-name,
-.profile-role {
+  line-height: 1.25;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .profile-name {
   color: var(--color-on-primary);
-  font-size: 12px;
-  font-weight: var(--font-weight-semibold);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .profile-role {
   color: var(--sider-label);
-  font-size: 10px;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .profile-caret {
-  flex: 0 0 auto;
   color: var(--sider-label);
+  flex: 0 0 auto;
 }
 
-.collapsed .brand {
+/* ============ Trạng thái thu gọn ============ */
+.sidebar.collapsed .brand {
+  justify-content: center;
+  padding: 0;
+}
+
+.sidebar.collapsed .brand-status {
+  display: none;
+}
+
+.sidebar.collapsed .collapse-row,
+.sidebar.collapsed .profile {
   justify-content: center;
   padding-inline: 0;
-}
-
-.collapsed .collapse-row {
-  justify-content: center;
-  padding-inline: 0;
-}
-
-.collapsed .profile {
-  justify-content: center;
-  padding-inline: 0;
-}
-
-@media (max-width: 767.98px) {
-  .brand {
-    padding-inline: 20px;
-  }
 }

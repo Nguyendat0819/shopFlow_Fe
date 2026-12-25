@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { BaseService } from '@core/http/base.service';
 import type { ApiResponse, Page } from '@core/models/api-response.interface';
 import { MENU_API_ENDPOINTS } from '../constants/menu-api-endpoints';
+import type { MenuChildCreateRequest } from '../models/menu-child-create-request.model';
 import type { MenuCreateRequest } from '../models/menu-create-request.model';
 import type { MenuResponse } from '../models/menu-response.model';
 import type { MenuSearchRequest } from '../models/menu-search-request.model';
@@ -28,6 +29,18 @@ export class MenuAdminService extends BaseService {
   createMenu(request: MenuCreateRequest): Observable<ApiResponse<MenuResponse>> {
     return this.post<ApiResponse<MenuResponse>>(
       MENU_API_ENDPOINTS.CREATE,
+      request,
+      MENU_API_ENDPOINTS.ROOT,
+    );
+  }
+
+  // Tạo mới menu con trực tiếp dưới một menu cha theo hợp đồng POST /api/admin/menus/{menuCode}/children.
+  createChildMenu(
+    parentCode: string,
+    request: MenuChildCreateRequest,
+  ): Observable<ApiResponse<MenuResponse>> {
+    return this.post<ApiResponse<MenuResponse>>(
+      MENU_API_ENDPOINTS.CREATE_CHILD(parentCode),
       request,
       MENU_API_ENDPOINTS.ROOT,
     );

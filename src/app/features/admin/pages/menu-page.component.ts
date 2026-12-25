@@ -1,36 +1,24 @@
-import { CommonModule } from '@angular/common';
-import { Component, DestroyRef, OnInit, TemplateRef, ViewChild, inject } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormsModule } from '@angular/forms';
-import { NzIconModule } from 'ng-zorro-antd/icon';
-import { Observable, finalize, map } from 'rxjs';
+import { finalize } from 'rxjs';
 import {
   SsConfirmService,
-  SsDataTableComponent,
   SsDialogService,
-  SsInputComponent,
   SsLoadingService,
-  SsSelectComponent,
   SsToastService,
-  fromSpringPage,
-  toPageRequest,
-  toSortParams,
-  type SsDtActionClick,
-  type SsDtButton,
-  type SsDtColumn,
-  type SsDtConfig,
-  type SsDtPage,
-  type SsDtQuery,
-  type SsSelectOption,
+  SsTreeTableComponent,
+  type SsTreeTableActionClickEvent,
+  type SsTreeTableColumn,
+  type SsTreeTableConfig,
+  type SsTreeTableToolbarActionEvent,
 } from '@platform/ui-kit';
 import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from '@core/constants/app.constants';
-import { isRegisteredMenuIcon } from '@core/constants/menu-icons.constant';
 import { CoreMenuService } from '@core/menu/menu.service';
 import type { ApiError } from '@core/models/api-error.model';
 import { MenuCreateDialogComponent } from '../components/menu-create-dialog/menu-create-dialog.component';
 import { MenuEditDialogComponent } from '../components/menu-edit-dialog/menu-edit-dialog.component';
+import type { MenuCreateDialogData } from '../models/menu-create-dialog-data.model';
 import type { MenuResponse, MenuStatus } from '../models/menu-response.model';
-import type { MenuSearchRequest } from '../models/menu-search-request.model';
 import { MenuAdminService } from '../services/menu-admin.service';
 
 const MENU_PRIMARY_ACTION = {
@@ -38,6 +26,7 @@ const MENU_PRIMARY_ACTION = {
 } as const;
 
 const MENU_ROW_ACTION = {
+  CREATE_CHILD: 'create-child',
   EDIT: 'edit',
   ACTIVATE: 'activate',
   DISABLE: 'disable',
@@ -49,18 +38,13 @@ const MENU_ERROR_CODES = {
 } as const;
 
 const MENU_DIALOG_WIDTH = 640;
+const MENU_TREE_FETCH_SIZE = 100;
+const MAX_MENU_DEPTH = 3;
 
 @Component({
   selector: 'app-menu-page',
   standalone: true,
-  imports: [
-    CommonModule,
-    FormsModule,
-    NzIconModule,
-    SsDataTableComponent,
-    SsInputComponent,
-    SsSelectComponent,
-  ],
+  imports: [SsTreeTableComponent],
   templateUrl: './menu-page.component.html',
   styleUrl: './menu-page.component.css',
 })
@@ -76,133 +60,96 @@ export class MenuPageComponent implements OnInit {
   private updatingStatus = false;
   private deletingMenu = false;
 
-  @ViewChild(SsDataTableComponent)
-  protected menuTable?: SsDataTableComponent<MenuResponse>;
+  protected menus: MenuResponse[] = [];
+  protected loading = false;
+  protected loaded = false;
+  protected hasError = false;
 
-  @ViewChild('menuFilterTemplate', { static: true })
-  private readonly menuFilterTemplate?: TemplateRef<unknown>;
-
-  @ViewChild('iconCellTemplate', { static: true })
-  private readonly iconCellTemplate?: TemplateRef<unknown>;
-
-  protected readonly isRegisteredMenuIcon = isRegisteredMenuIcon;
-
-  protected readonly menuStatusOptions: SsSelectOption[] = [
-    { label: 'Đang hoạt động', value: 'ACTIVE' },
-    { label: 'Ngừng hoạt động', value: 'DISABLED' },
-  ];
-
-  columns: SsDtColumn<MenuResponse>[] = [];
-  tableSettings: SsDtConfig<MenuResponse> = {};
-
-  // Khởi tạo cấu hình bảng một lần duy nhất sau khi đã có filterTemplate và iconCellTemplate để tránh nạp trùng API.
-  ngOnInit(): void {
-    this.columns = [
-      {
-        key: 'code',
-        header: 'Mã menu',
-        field: 'code',
-        width: '150px',
-        sortable: true,
-        filterable: true,
-        noWrap: true,
-      },
-      {
-        key: 'menuName',
-        header: 'Tên menu',
-        field: 'menuName',
-        width: '190px',
-        sortable: true,
-        filterable: true,
-      },
-      {
-        key: 'parentCode',
-        header: 'Menu cha',
-        field: 'parentCode',
-        width: '140px',
-        sortable: true,
-        noWrap: true,
-        format: (row) => row.parentCode?.trim() || '—',
-      },
-      {
-        key: 'routePath',
-        header: 'Đường dẫn',
-        field: 'routePath',
-        width: '190px',
-        sortable: true,
-        format: (row) => row.routePath?.trim() || '—',
-      },
-      {
-        key: 'icon',
-        header: 'Biểu tượng',
-        field: 'icon',
-        width: '150px',
-        noWrap: true,
-        cell: this.iconCellTemplate,
-        format: (row) => row.icon?.trim() || '—',
-      },
-      {
-        key: 'sortOrder',
-        header: 'Thứ tự',
-        field: 'sortOrder',
-        width: '90px',
-        align: 'center',
-        sortable: true,
-        noWrap: true,
-      },
-      {
-        key: 'menuStatus',
-        header: 'Trạng thái',
-        field: 'menuStatus',
-        type: 'status',
-        width: '140px',
-        align: 'center',
-        sortable: true,
-        filterable: true,
-        noWrap: true,
-        options: [
-          { label: 'Đang hoạt động', value: 'ACTIVE', color: 'var(--color-success)' },
-          { label: 'Ngừng hoạt động', value: 'DISABLED', color: 'var(--color-text-tertiary)' },
-        ],
-      },
-      {
-        key: 'createdBy',
-        header: 'Người tạo',
-        field: 'createdBy',
-        width: '130px',
-        sortable: true,
-        noWrap: true,
-        format: (row) => row.createdBy?.trim() || '—',
-      },
-    ];
-
-    this.tableSettings = {
-      title: 'Quản lý menu',
-      description: 'Tra cứu danh mục menu và tạo mới menu phân quyền trong hệ thống.',
-      cardIcon: 'menu',
-      rowKey: 'code',
-      showIndex: true,
+  readonly columns: SsTreeTableColumn<MenuResponse>[] = [
+    {
+      key: 'menuName',
+      title: 'Tên menu',
+      type: 'tree',
+      field: 'menuName',
+      width: '260px',
+      sortable: true,
       searchable: true,
-      searchPlaceholder: 'Tìm theo tên menu...',
-      searchMaxLength: 150,
-      showFilter: true,
-      showSort: true,
-      showSetting: true,
-      serverSide: true,
-      pageSize: DEFAULT_PAGE_SIZE,
-      pageSizeOptions: [...PAGE_SIZE_OPTIONS],
-      emptyText: 'Chưa có menu nào phù hợp.',
-      errorText: 'Không tải được danh sách menu.',
-      filterTemplate: this.menuFilterTemplate,
-      primaryButtons: [
-        {
-          key: MENU_PRIMARY_ACTION.CREATE,
-          label: 'Thêm mới',
-          type: 'primary',
-          icon: 'plus',
-        },
+      required: true,
+    },
+    {
+      key: 'code',
+      title: 'Mã menu',
+      field: 'code',
+      width: '150px',
+      sortable: true,
+      searchable: true,
+      noWrap: true,
+    },
+    {
+      key: 'routePath',
+      title: 'Đường dẫn',
+      field: 'routePath',
+      width: '200px',
+      sortable: true,
+      searchable: true,
+      formatter: (value) => (typeof value === 'string' && value.trim()) || '—',
+    },
+    {
+      key: 'icon',
+      title: 'Biểu tượng',
+      field: 'icon',
+      width: '130px',
+      noWrap: true,
+      formatter: (value) => (typeof value === 'string' && value.trim()) || '—',
+    },
+    {
+      key: 'sortOrder',
+      title: 'Thứ tự',
+      field: 'sortOrder',
+      width: '90px',
+      align: 'center',
+      sortable: true,
+      noWrap: true,
+    },
+    {
+      key: 'menuStatus',
+      title: 'Trạng thái',
+      type: 'status',
+      field: 'menuStatus',
+      value: (node) => node.data?.menuStatus,
+      width: '150px',
+      align: 'center',
+      sortable: true,
+      noWrap: true,
+      options: [
+        { label: 'Đang hoạt động', value: 'ACTIVE', color: 'var(--color-success)' },
+        { label: 'Ngừng hoạt động', value: 'DISABLED', color: 'var(--color-text-tertiary)' },
       ],
-      rowActions: [
+      filters: [
+        { text: 'Đang hoạt động', value: 'ACTIVE' },
+        { text: 'Ngừng hoạt động', value: 'DISABLED' },
+      ],
+    },
+    {
+      key: 'createdBy',
+      title: 'Người tạo',
+      field: 'createdBy',
+      width: '130px',
+      sortable: true,
+      noWrap: true,
+      formatter: (value) => (typeof value === 'string' && value.trim()) || '—',
+    },
+    {
+      key: 'actions',
+      title: 'Thao tác',
+      type: 'actions',
+      actions: [
+        {
+          key: MENU_ROW_ACTION.CREATE_CHILD,
+          label: 'Thêm menu con',
+          icon: 'plus',
+          hidden: (node) => this.isAtMaxDepth(node.data),
+        },
         {
           key: MENU_ROW_ACTION.EDIT,
           label: 'Chỉnh sửa',
@@ -212,14 +159,14 @@ export class MenuPageComponent implements OnInit {
           key: MENU_ROW_ACTION.ACTIVATE,
           label: 'Kích hoạt',
           icon: 'check-circle',
-          visible: (row) => row.menuStatus === 'DISABLED',
+          hidden: (node) => node.data?.menuStatus !== 'DISABLED',
         },
         {
           key: MENU_ROW_ACTION.DISABLE,
           label: 'Ngừng hoạt động',
           icon: 'close-circle',
           danger: true,
-          visible: (row) => row.menuStatus === 'ACTIVE',
+          hidden: (node) => node.data?.menuStatus !== 'ACTIVE',
         },
         {
           key: MENU_ROW_ACTION.DELETE,
@@ -228,43 +175,129 @@ export class MenuPageComponent implements OnInit {
           danger: true,
         },
       ],
-      dataSource: (query) => this.loadMenus(query),
-    };
+    },
+  ];
+
+  readonly treeConfig: SsTreeTableConfig<MenuResponse> = {
+    title: 'Quản lý menu',
+    description: 'Quản lý cây danh mục menu phân quyền và đồng bộ trực tiếp với thanh điều hướng.',
+    showCard: true,
+    showIndex: false,
+    showCheckbox: false,
+    showNodeIcon: true,
+    selectionMode: 'none',
+    rowKey: 'code',
+    parentKey: 'parentCode',
+    labelKey: 'menuName',
+    emptyText: 'Chưa có menu nào trong hệ thống.',
+    emptyFilteredText: 'Không tìm thấy menu nào phù hợp bộ lọc.',
+    errorText: 'Không tải được danh sách menu.',
+    toolbar: {
+      search: {
+        visible: true,
+        placeholder: 'Tìm theo tên, mã hoặc đường dẫn menu...',
+        maxLength: 150,
+        clearable: true,
+        fields: ['label', 'data.menuName', 'data.code', 'data.routePath'],
+      },
+      quickFilters: [
+        {
+          key: 'menuStatus',
+          placeholder: 'Tất cả trạng thái',
+          width: '170px',
+          options: [
+            { label: 'Đang hoạt động', value: 'ACTIVE' },
+            { label: 'Ngừng hoạt động', value: 'DISABLED' },
+          ],
+        },
+      ],
+      filter: true,
+      sort: true,
+      settings: true,
+      primary: true,
+      primaryActions: [
+        {
+          key: MENU_PRIMARY_ACTION.CREATE,
+          label: 'Thêm mới',
+          icon: 'plus',
+          type: 'primary',
+        },
+      ],
+    },
+    pagination: {
+      visible: true,
+      pageSize: DEFAULT_PAGE_SIZE,
+      pageSizeOptions: [...PAGE_SIZE_OPTIONS],
+    },
+  };
+
+  ngOnInit(): void {
+    this.loadMenus();
   }
 
-  // Xử lý nút hành động chính trên thanh công cụ bảng.
-  onPrimaryButtonClick(button: SsDtButton): void {
-    if (button.key === MENU_PRIMARY_ACTION.CREATE) {
+  protected onToolbarAction(event: SsTreeTableToolbarActionEvent): void {
+    if (event.type === 'primary' && event.actionKey === MENU_PRIMARY_ACTION.CREATE) {
       this.openCreateMenuDialog();
+    } else if (event.type === 'reload') {
+      this.loadMenus();
     }
   }
 
-  // Xử lý thao tác theo từng dòng menu trong menu cột thao tác.
-  onRowAction(event: SsDtActionClick<MenuResponse>): void {
-    if (event.action.key === MENU_ROW_ACTION.EDIT) {
-      this.openEditMenuDialog(event.row);
+  protected onActionClick(event: SsTreeTableActionClickEvent<MenuResponse>): void {
+    const row = event.node.data;
+    if (!row) {
+      return;
+    }
+
+    if (event.action.key === MENU_ROW_ACTION.CREATE_CHILD) {
+      this.openCreateChildMenuDialog(row);
+    } else if (event.action.key === MENU_ROW_ACTION.EDIT) {
+      this.openEditMenuDialog(row);
     } else if (event.action.key === MENU_ROW_ACTION.ACTIVATE) {
-      void this.confirmUpdateMenuStatus(event.row, 'ACTIVE');
+      void this.confirmUpdateMenuStatus(row, 'ACTIVE');
     } else if (event.action.key === MENU_ROW_ACTION.DISABLE) {
-      void this.confirmUpdateMenuStatus(event.row, 'DISABLED');
+      void this.confirmUpdateMenuStatus(row, 'DISABLED');
     } else if (event.action.key === MENU_ROW_ACTION.DELETE) {
-      void this.confirmDeleteMenu(event.row);
+      void this.confirmDeleteMenu(row);
     }
   }
 
-  // Thông báo lỗi tải danh sách khi dataSource trả lỗi từ BaseService.
-  onLoadError(error: unknown): void {
-    this.toastService.show({
-      severity: 'error',
-      summary: 'Không thể tải danh sách menu',
-      detail: this.getErrorMessage(
-        error,
-        'Không thể tải danh sách menu lúc này. Vui lòng thử lại.',
-      ),
-    });
+  protected loadMenus(): void {
+    this.loading = true;
+    this.hasError = false;
+
+    this.menuAdminService
+      .searchMenus({
+        page: 0,
+        size: MENU_TREE_FETCH_SIZE,
+        sort: 'sortOrder',
+        direction: 'ASC',
+      })
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => {
+          this.loading = false;
+          this.loaded = true;
+        }),
+      )
+      .subscribe({
+        next: (response) => {
+          this.menus = response.data?.content ?? [];
+        },
+        error: (error: unknown) => {
+          this.hasError = true;
+          this.toastService.show({
+            severity: 'error',
+            summary: 'Không thể tải danh sách menu',
+            detail: this.getErrorMessage(
+              error,
+              'Không thể tải danh sách menu lúc này. Vui lòng thử lại.',
+            ),
+          });
+        },
+      });
   }
 
-  // Mở hộp thoại thêm mới menu và tải lại bảng ngay sau khi tạo thành công.
   private openCreateMenuDialog(): void {
     this.dialogService
       .open<null, MenuResponse>(MenuCreateDialogComponent, {
@@ -285,7 +318,27 @@ export class MenuPageComponent implements OnInit {
       });
   }
 
-  // Mở hộp thoại cập nhật menu và tải lại bảng + sidebar ngay sau khi lưu thành công.
+  private openCreateChildMenuDialog(parentRow: MenuResponse): void {
+    this.dialogService
+      .open<MenuCreateDialogData, MenuResponse>(MenuCreateDialogComponent, {
+        title: 'Thêm menu con',
+        width: MENU_DIALOG_WIDTH,
+        maskClosable: false,
+        data: { parentMenu: parentRow },
+        buttons: [
+          { label: 'Hủy', action: 'cancel', color: 'danger', variant: 'outline' },
+          { label: 'Tạo menu con', action: 'confirm', color: 'primary', variant: 'solid' },
+        ],
+      })
+      .afterClosed()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((createdMenu) => {
+        if (createdMenu) {
+          this.syncMenuViews();
+        }
+      });
+  }
+
   private openEditMenuDialog(row: MenuResponse): void {
     this.dialogService
       .open<MenuResponse, MenuResponse>(MenuEditDialogComponent, {
@@ -307,7 +360,6 @@ export class MenuPageComponent implements OnInit {
       });
   }
 
-  // Xác nhận và gọi PATCH /api/admin/menus/{menuCode}/status để bật/tắt trạng thái hoạt động của menu.
   private async confirmUpdateMenuStatus(
     row: MenuResponse,
     targetStatus: MenuStatus,
@@ -370,7 +422,6 @@ export class MenuPageComponent implements OnInit {
             ),
           });
 
-          // Menu vừa bị xóa trước đó (404 / MN-001): nạp lại bảng và sidebar để đồng bộ danh sách.
           if (this.isMenuNotFoundError(error)) {
             this.syncMenuViews();
           }
@@ -378,7 +429,6 @@ export class MenuPageComponent implements OnInit {
       });
   }
 
-  // Xác nhận và gọi DELETE /api/admin/menus/{menuCode} xóa mềm menu, sau đó đồng bộ bảng và sidebar.
   private async confirmDeleteMenu(row: MenuResponse): Promise<void> {
     const code = (row.code ?? '').trim();
     if (!code || this.deletingMenu) {
@@ -436,37 +486,32 @@ export class MenuPageComponent implements OnInit {
       });
   }
 
-  // Đồng bộ đồng thời bảng Quản lý menu và thanh điều hướng sidebar sau mọi thay đổi dữ liệu menu.
   private syncMenuViews(): void {
-    this.menuTable?.reload();
+    this.loadMenus();
     this.coreMenuService.refresh();
   }
 
-  // Chuyển query của ss-data-table sang MenuSearchRequest khớp API GET /api/admin/menus.
-  private loadMenus(query: SsDtQuery): Observable<SsDtPage<MenuResponse>> {
-    const pageReq = toPageRequest(query);
-    const sorts = toSortParams(query);
-    const filterCode = query.filter['code']?.trim() || undefined;
-    // Ánh xạ ô tìm nhanh vào menuName nếu drawer chưa nhập menuName.
-    const filterMenuName = query.filter['menuName']?.trim() || query.search.trim() || undefined;
-    const rawStatus = query.filter['menuStatus']?.trim();
-    const filterMenuStatus: MenuStatus | undefined =
-      rawStatus === 'ACTIVE' || rawStatus === 'DISABLED' ? rawStatus : undefined;
+  // Tính độ sâu hiện tại của menu (gốc = 1); ẩn nút "Thêm menu con" khi đã chạm trần MAX_MENU_DEPTH = 3.
+  private isAtMaxDepth(menu: MenuResponse | undefined): boolean {
+    if (!menu?.code) {
+      return true;
+    }
 
-    const request: MenuSearchRequest = {
-      page: pageReq.page,
-      size: pageReq.size,
-      code: filterCode,
-      menuName: filterMenuName,
-      menuStatus: filterMenuStatus,
-      sort: pageReq.sort,
-      direction: pageReq.sortDirection,
-      sorts: sorts.length ? sorts : undefined,
-    };
+    const byCode = new Map(this.menus.map((item) => [item.code.trim(), item]));
+    let depth = 1;
+    let currentParent = menu.parentCode?.trim() || null;
+    const visited = new Set<string>([menu.code.trim()]);
 
-    return this.menuAdminService
-      .searchMenus(request)
-      .pipe(map((response) => fromSpringPage(response.data)));
+    while (currentParent && !visited.has(currentParent)) {
+      visited.add(currentParent);
+      depth += 1;
+      if (depth >= MAX_MENU_DEPTH) {
+        return true;
+      }
+      currentParent = byCode.get(currentParent)?.parentCode?.trim() || null;
+    }
+
+    return depth >= MAX_MENU_DEPTH;
   }
 
   private getErrorMessage(error: unknown, fallback: string): string {

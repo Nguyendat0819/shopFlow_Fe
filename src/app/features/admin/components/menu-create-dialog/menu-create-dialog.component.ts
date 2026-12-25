@@ -33,6 +33,7 @@ import {
   SsSectionComponent,
   SsSelectComponent,
   SsToastService,
+  SS_DIALOG_DATA,
   focusFirstInvalidFormControl,
   type SsSelectOption,
 } from '@platform/ui-kit';
@@ -43,6 +44,8 @@ import {
 } from '@core/constants/menu-icons.constant';
 import type { ApiError } from '@core/models/api-error.model';
 import type { ApiResponse } from '@core/models/api-response.interface';
+import type { MenuCreateDialogData } from '../../models/menu-create-dialog-data.model';
+import type { MenuChildCreateRequest } from '../../models/menu-child-create-request.model';
 import type { MenuCreateRequest } from '../../models/menu-create-request.model';
 import type { MenuResponse } from '../../models/menu-response.model';
 import { MenuAdminService } from '../../services/menu-admin.service';
@@ -139,6 +142,9 @@ export class MenuCreateDialogComponent
   extends SsFormDialogBase<MenuResponse, ApiResponse<MenuResponse>>
   implements OnInit
 {
+  private readonly dialogData = inject<MenuCreateDialogData | null>(SS_DIALOG_DATA, {
+    optional: true,
+  });
   private readonly menuAdminService = inject(MenuAdminService);
   private readonly hostRef = inject(ElementRef<HTMLElement>);
   private readonly destroyRef = inject(DestroyRef);
@@ -152,7 +158,9 @@ export class MenuCreateDialogComponent
   protected readonly iconOptions: MenuIconOption[] = MENU_ICON_OPTIONS;
   protected readonly isRegisteredMenuIcon = isRegisteredMenuIcon;
 
-  protected parentMenuOptions: ParentMenuOption[] = [];
+  protected parentMenuOptions: ParentMenuOption[] = this.dialogData?.parentMenu
+    ? [this.toParentMenuOption(this.dialogData.parentMenu)]
+    : [];
   protected loadingParentMenus = false;
   protected loadingMoreParentMenus = false;
 
@@ -171,7 +179,7 @@ export class MenuCreateDialogComponent
       nonNullable: true,
       validators: [Validators.required, Validators.maxLength(150), safeTextValidator()],
     }),
-    parentCode: new FormControl<string | null>(null, {
+    parentCode: new FormControl<string | null>(this.dialogData?.parentMenu?.code.trim() || null, {
       validators: [
         Validators.maxLength(50),
         menuCodeFormatValidator,
@@ -348,7 +356,19 @@ export class MenuCreateDialogComponent
       sortOrder: values.sortOrder ?? 0,
     };
 
-    return this.menuAdminService.createMenu(request).pipe(
+    const parentCode = request.parentCode;
+    const createRequest: MenuChildCreateRequest = {
+      code: request.code,
+      menuName: request.menuName,
+      routePath: request.routePath,
+      icon: request.icon,
+      sortOrder: request.sortOrder,
+    };
+    const createMenu$ = parentCode
+      ? this.menuAdminService.createChildMenu(parentCode, createRequest)
+      : this.menuAdminService.createMenu(request);
+
+    return createMenu$.pipe(
       tap({
         error: (err: unknown) => this.applyServerErrors(err),
       }),
@@ -389,7 +409,7 @@ export class MenuCreateDialogComponent
           return;
         }
         this.parentMenuPage = 0;
-        this.parentMenuOptions = page.options;
+        this.parentMenuOptions = this.mergeWithSelectedOption(page.options);
         this.hasMoreParentMenus = page.hasMore;
       });
   }
@@ -419,7 +439,9 @@ export class MenuCreateDialogComponent
       );
   }
 
-  private toParentMenuOption(menu: MenuResponse): ParentMenuOption {
+  private toParentMenuOption(
+    menu: Pick<MenuResponse, 'code' | 'menuName' | 'icon'>,
+  ): ParentMenuOption {
     const code = menu.code.trim();
     const menuName = menu.menuName.trim();
     return {

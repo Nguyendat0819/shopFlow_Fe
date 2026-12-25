@@ -1,62 +1,14 @@
 <main class="menu-page" aria-label="Quản lý menu">
-  <ss-data-table
+  <ss-tree-table
+    [data]="menus"
     [columns]="columns"
-    [settings]="tableSettings"
+    [config]="treeConfig"
+    [loading]="loading"
+    [loaded]="loaded"
+    [hasError]="hasError"
     [fill]="true"
-    (primaryClick)="onPrimaryButtonClick($event)"
-    (actionClick)="onRowAction($event)"
-    (error)="onLoadError($event)"
-  ></ss-data-table>
-
-  <ng-template #menuFilterTemplate let-filterModel>
-    <div class="menu-filter-fields">
-      <ss-input
-        id="menu-filter-code"
-        name="filterCode"
-        label="Mã menu"
-        placeholder="Nhập chính xác mã menu (vd: ADMIN_MENUS)"
-        [maxlength]="50"
-        [trim]="true"
-        [allowClear]="true"
-        hint="Tìm khớp chính xác theo mã menu."
-        [(ngModel)]="filterModel['code']"
-        (keydown.enter)="menuTable?.applyFilter()"
-      ></ss-input>
-
-      <ss-input
-        id="menu-filter-name"
-        name="filterMenuName"
-        label="Tên menu"
-        placeholder="Nhập từ khóa tên menu"
-        [maxlength]="150"
-        [trim]="true"
-        [allowClear]="true"
-        hint="Tìm gần đúng, không phân biệt hoa thường."
-        [(ngModel)]="filterModel['menuName']"
-        (keydown.enter)="menuTable?.applyFilter()"
-      ></ss-input>
-
-      <ss-select
-        label="Trạng thái"
-        placeholder="Tất cả trạng thái"
-        [options]="menuStatusOptions"
-        [allowClear]="true"
-        [(ngModel)]="filterModel['menuStatus']"
-      ></ss-select>
-    </div>
-  </ng-template>
-
-  <ng-template #iconCellTemplate let-row>
-    <span *ngIf="row.icon?.trim() as iconName; else emptyIcon" class="menu-icon-cell">
-      <nz-icon
-        *ngIf="isRegisteredMenuIcon(iconName)"
-        class="menu-icon-cell__glyph"
-        [nzType]="iconName"
-        nzTheme="outline"
-        aria-hidden="true"
-      ></nz-icon>
-      <span>{{ iconName }}</span>
-    </span>
-    <ng-template #emptyIcon>—</ng-template>
-  </ng-template>
+    (toolbarAction)="onToolbarAction($event)"
+    (actionClick)="onActionClick($event)"
+    (retry)="loadMenus()"
+  ></ss-tree-table>
 </main>

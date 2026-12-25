@@ -54,10 +54,13 @@ export class CoreMenuService extends BaseService {
   protected override readonly module = 'admin';
 
   private readonly menusState = signal<readonly MenuTreeNode[]>(FALLBACK_MENUS);
+  private readonly loadFailedState = signal(false);
   readonly menus = this.menusState.asReadonly();
+  readonly loadFailed = this.loadFailedState.asReadonly();
 
   // Tải danh sách menu ACTIVE từ backend và dựng cây điều hướng đồng bộ cho sidebar.
   refresh(): void {
+    this.loadFailedState.set(false);
     const params = new HttpParams()
       .set('page', '0')
       .set('size', String(MENU_SYNC_PAGE_SIZE))
@@ -71,7 +74,13 @@ export class CoreMenuService extends BaseService {
     })
       .pipe(catchError(() => of(null)))
       .subscribe((response) => {
-        const items = response?.data?.content;
+        if (!response) {
+          this.loadFailedState.set(true);
+          this.menusState.set(FALLBACK_MENUS);
+          return;
+        }
+
+        const items = response.data?.content;
         if (!items || !items.length) {
           this.menusState.set(FALLBACK_MENUS);
           return;
@@ -84,6 +93,7 @@ export class CoreMenuService extends BaseService {
 
   // Khôi phục menu mặc định khi đăng xuất để không giữ cây menu của phiên trước.
   reset(): void {
+    this.loadFailedState.set(false);
     this.menusState.set(FALLBACK_MENUS);
   }
 
